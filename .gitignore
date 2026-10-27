@@ -1,0 +1,33 @@
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Entornos virtuales
+.venv/
+venv/
+env/
+
+# Configuración local
+.env
+.env.*
+!.env.example
+.vscode/
+
+# Datos clínicos o de investigación
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Artefactos de modelos
+models/*.joblib
+models/*.pkl
+
+
+# Archivos temporales
+*.log
+.DS_Store
+Thumbs.db
