@@ -4,6 +4,7 @@ import pandas as pd
 from src.data_loader import PREDICTOR_COLUMNS
 from src.preprocessing import select_predictors
 
+print(f"MODELO SVM")
 registro = {}
 for nombre in PREDICTOR_COLUMNS:
     texto = input(f"{nombre}: ").strip()

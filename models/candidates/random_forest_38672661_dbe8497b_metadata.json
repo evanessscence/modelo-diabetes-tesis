@@ -1,0 +1,40 @@
+{
+  "id_experimento": "random_forest_38672661_dbe8497b",
+  "algoritmo": "RandomForestClassifier",
+  "estado": "candidato",
+  "modelo": "models/candidates/random_forest_38672661_dbe8497b.joblib",
+  "sha256_modelo": "663193953114ae241bbd3fe2d4c6ebd4251b5f6acff6466a1805147f8d9e60f5",
+  "sha256_conjunto_elegible": "38672661e85f1403fa0e64017276474748b184eb5bf35d3546678e009d5654d2",
+  "sha256_entrenamiento": "322f34c467b9a1cd2ca90bd9b15632fdcfb9ac4c77ec6094533008fcef6b22e3",
+  "sha256_implementacion": "6b0d4738bd93b71c4daa936f9593cdb606dc2cf4d52d88142a2f2c981de3235c",
+  "semilla": 42,
+  "filas_entrenamiento": 10303,
+  "conteos_clase_entrenamiento": {
+    "AR": 9234,
+    "MR": 991,
+    "BR": 78
+  },
+  "pliegues_validacion": 5,
+  "metrica_seleccion": "f1_macro",
+  "mejores_parametros": {
+    "classifier__max_depth": 16,
+    "classifier__min_samples_leaf": 1,
+    "classifier__min_samples_split": 8,
+    "classifier__n_estimators": 100
+  },
+  "mejor_f1_macro_cv": 0.990486922534427,
+  "probabilidades": "Frecuencias de clase de RandomForestClassifier; no calibradas. Brier y ROC/AUC se reportan para describirlas, no para afirmar calibración clínica.",
+  "evaluacion": "Predicciones fuera de pliegue con parámetros elegidos sobre el mismo 80 %. Pueden ser optimistas; no constituyen evaluación final.",
+  "conjunto_prueba_evaluado": false,
+  "resultados": {
+    "busqueda_cv": "results/metrics/random_forest_38672661_dbe8497b_grid.csv",
+    "metricas_validacion": "results/metrics/random_forest_38672661_dbe8497b_validation.json",
+    "matriz_confusion": "results/metrics/random_forest_38672661_dbe8497b_confusion.csv",
+    "curvas_roc": "results/metrics/random_forest_38672661_dbe8497b_roc.csv"
+  },
+  "versiones": {
+    "python": "3.11.18",
+    "pandas": "3.1.0",
+    "scikit_learn": "1.9.1"
+  }
+}
