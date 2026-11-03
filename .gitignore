@@ -19,10 +19,7 @@ env/
 
 
 # Artefactos de modelos
-models/*.joblib
-models/*.pkl
-models/candidates/*.joblib
-models/candidates/*.pkl
+
 
 
 # Archivos temporales
