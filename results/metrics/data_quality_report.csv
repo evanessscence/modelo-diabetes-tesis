@@ -1,0 +1,13 @@
+variable;tipo_dato;valores_disponibles;valores_faltantes;porcentaje_faltantes;valores_unicos
+seqn;entero;22142;0;0.00;22142
+edad_anios;entero;22142;0;0.00;63
+sexo;categorico;22142;0;0.00;2
+glucemia_ayuno_mg_dl;decimal;10271;11871;53.61;195
+hba1c_porcentaje;decimal;22119;23;0.10;111
+ptog_2h_mg_dl;decimal;3768;18374;82.98;272
+insulina_ayuno_uU_ml;decimal;9984;12158;54.91;2767
+colesterol_total_mg_dl;decimal;21668;474;2.14;300
+hdl_mg_dl;decimal;21668;474;2.14;141
+ldl_mg_dl;decimal;9984;12158;54.91;237
+trigliceridos_mg_dl;decimal;10074;12068;54.50;451
+categoria_riesgo;categorico;22142;0;0.00;3

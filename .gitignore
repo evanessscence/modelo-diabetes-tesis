@@ -16,15 +16,10 @@ env/
 !.env.example
 .vscode/
 
-# Datos clínicos o de investigación
-data/raw/*
-data/processed/*
-!data/raw/.gitkeep
-!data/processed/.gitkeep
+
 
 # Artefactos de modelos
-models/*.joblib
-models/*.pkl
+
 
 
 # Archivos temporales
