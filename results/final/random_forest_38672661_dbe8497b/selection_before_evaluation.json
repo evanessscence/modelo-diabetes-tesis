@@ -1,0 +1,10 @@
+{
+  "id_experimento": "random_forest_38672661_dbe8497b",
+  "estado": "seleccionado_para_integracion",
+  "evaluado_en_prueba_final": false,
+  "metadatos": "models/candidates/random_forest_38672661_dbe8497b_metadata.json",
+  "sha256_modelo": "663193953114ae241bbd3fe2d4c6ebd4251b5f6acff6466a1805147f8d9e60f5",
+  "clases": ["AR", "BR", "MR"],
+  "sha256_elegible_lf": "e1f15a5e2fe32b68eadabe2214ec37e663eb3e82d03000357e42d00958031d4c",
+  "salida": "results/final/random_forest_38672661_dbe8497b"
+}
