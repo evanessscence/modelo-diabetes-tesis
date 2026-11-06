@@ -287,37 +287,18 @@ El modelo cargado por la API deberá conservar el mismo preprocesamiento aplicad
 
 ### 9.2. Respuesta de la API
 
-La respuesta funcional se limitará a los siguientes campos:
+El contrato vigente para la integración local está en [API_CONTRACT.md](API_CONTRACT.md).
+Por solicitud explícita del proyecto, sustituye la respuesta inicialmente
+prevista: `POST /estimar` devuelve `categoria` con la etiqueta original AR, BR
+o MR, `probabilidades` asociadas mediante `classes_`, `version_modelo` y
+`estado_procesamiento`. Laravel traduce las etiquetas a alto, medio y bajo.
+Las probabilidades no están calibradas ni equivalen a riesgo clínico validado.
 
-| Campo | Descripción |
-|---|---|
-| `categoria_riesgo` | Categoría estimada: BAJO, MEDIO o ALTO |
-| `estado_procesamiento` | Estado del procesamiento de la solicitud |
-| `error` | Información sobre el error, cuando corresponda |
-
-Ejemplo de respuesta exitosa:
-
-```json
-{
-  "categoria_riesgo": "MEDIO",
-  "estado_procesamiento": "exitoso",
-  "error": null
-}
-```
-
-Ejemplo de respuesta ante un error:
-
-```json
-{
-  "categoria_riesgo": null,
-  "estado_procesamiento": "error",
-  "error": "No se pudo procesar la solicitud."
-}
-```
-
-El modelo realizará internamente los cálculos necesarios para obtener la categoría, pero **no devolverá probabilidades, scores numéricos, explicaciones clínicas ni otras métricas al consumidor de la API**.
-
-Los errores deberán manejarse con códigos HTTP apropiados, sin exponer datos sensibles ni detalles internos del servidor.
+`GET /health` informa disponibilidad del pipeline. La entrada inicial exige
+las diez variables completas, dado que no se definió un mínimo de información
+para inferencia con faltantes. Los errores usan códigos HTTP apropiados y no
+exponen valores recibidos ni detalles internos. Véanse reglas y ejemplos en el
+contrato vigente.
 
 ### 9.3. Condiciones de inferencia
 
@@ -327,10 +308,10 @@ La API deberá:
 - Validar tipos de datos y unidades esperadas.
 - Aplicar las transformaciones del pipeline entrenado.
 - Rechazar las solicitudes que no puedan procesarse de forma válida.
-- Devolver solamente la categoría estimada, el estado y la información de error.
+- Devolver categoría original, probabilidades, versión y estado conforme al contrato vigente.
 - Mantener el entrenamiento separado del proceso de inferencia.
 
-Los valores numéricos utilizados internamente para clasificación o evaluación no serán expuestos como parte de la respuesta pública.
+Se exponen únicamente las probabilidades solicitadas en el contrato; no se devuelven métricas de evaluación ni datos individuales del entrenamiento.
 
 ## 10. Pruebas y reproducibilidad
 

@@ -1,0 +1,84 @@
+{
+  "etapa": "prueba_final",
+  "evaluado_en_prueba_final": true,
+  "fecha_utc": "2026-11-06T20:25:45.969340+00:00",
+  "id_experimento": "random_forest_38672661_dbe8497b",
+  "sha256_modelo": "663193953114ae241bbd3fe2d4c6ebd4251b5f6acff6466a1805147f8d9e60f5",
+  "sha256_prueba": "4134614de032d3e5f4b80b3e1e678c398e5355209c45fa1375277f204ba0da4a",
+  "sha256_seleccion": "d355475140db27fcd005161f8c155295992fca99f632a0bd572745c3ed7aa8c7",
+  "sha256_script": "1bdae5b16e56714744a95ef099880270524b573d2c699c30e8f2d68c1ad9ba44",
+  "estado_integridad_elegible": "copia_lf_exacta_del_original_crlf",
+  "versiones": {
+    "python": "3.11.18",
+    "pandas": "3.1.0",
+    "scikit_learn": "1.9.1",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "joblib": "1.6.0"
+  },
+  "metricas": {
+    "clases": [
+      "AR",
+      "BR",
+      "MR"
+    ],
+    "n_observaciones": 2576,
+    "matriz_confusion": [
+      [
+        2309,
+        0,
+        0
+      ],
+      [
+        0,
+        19,
+        0
+      ],
+      [
+        0,
+        0,
+        248
+      ]
+    ],
+    "exactitud": 1.0,
+    "por_clase": {
+      "AR": {
+        "soporte": 2309,
+        "precision": 1.0,
+        "sensibilidad": 1.0,
+        "especificidad": 1.0,
+        "f1": 1.0,
+        "roc_auc_ovr": 1.0,
+        "brier_ovr": 0.0015731997561612325,
+        "confiabilidad_calculable": true,
+        "motivos_no_calculable": {}
+      },
+      "BR": {
+        "soporte": 19,
+        "precision": 1.0,
+        "sensibilidad": 1.0,
+        "especificidad": 1.0,
+        "f1": 1.0,
+        "roc_auc_ovr": 1.0,
+        "brier_ovr": 0.0006046284318876918,
+        "confiabilidad_calculable": true,
+        "motivos_no_calculable": {}
+      },
+      "MR": {
+        "soporte": 248,
+        "precision": 1.0,
+        "sensibilidad": 1.0,
+        "especificidad": 1.0,
+        "f1": 1.0,
+        "roc_auc_ovr": 1.0,
+        "brier_ovr": 0.001610132217496045,
+        "confiabilidad_calculable": true,
+        "motivos_no_calculable": {}
+      }
+    },
+    "f1_macro": 1.0,
+    "f1_ponderado": 1.0,
+    "roc_auc_ovr_macro": 1.0,
+    "brier_multiclase": 0.003787960405544969
+  }
+}
