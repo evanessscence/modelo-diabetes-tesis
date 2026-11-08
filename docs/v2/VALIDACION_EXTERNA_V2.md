@@ -89,3 +89,71 @@ Si se intercambian HDL y LDL en todos los pacientes, la concordancia de la regla
 3. **Pocos pacientes y muy desbalanceados:** son 33, con solo 4 BR, y los intervalos son amplios. Por ejemplo, la sensibilidad BR va de 0.30 a 0.95. Los resultados son descriptivos.
 4. **Sesgo de selección:** los pacientes estimables son los que tenían insulina y perfil lipídico completo, y pueden no representar a los 144.
 5. **Validez de la concordancia 33/33:** confirma que la API reproduce la regla del proyecto en estos pacientes. No es evidencia de validez clínica.
+
+## 6. Entorno de análisis y preparación privada desde el Excel
+
+`environment.yml` es la especificación de API; no incluye lectura de Excel ni
+generación de figuras. Para estas tareas se utiliza **otro entorno**, definido
+en `environment-analisis.yml`, con las mismas versiones del modelo y, además,
+`openpyxl`, `matplotlib` y `seaborn`. No instalar estos paquetes ni ejecutar una
+actualización del entorno `tesis-diabetes` para preparar los datos.
+
+Desde la raíz del repositorio, crear el entorno de análisis por separado si
+todavía no existe (este paso no modifica `tesis-diabetes`):
+
+```bash
+conda env create -f environment-analisis.yml
+```
+
+La siguiente conversión lee **Sheet1** del Excel oficial y conserva sus
+encabezados, valores y celdas vacías. No convierte valores no numéricos a NaN,
+no imputa, no corrige y no excluye filas: esos casos deben seguir siendo
+detectables por el análisis de calidad. Solo selecciona las columnas del
+esquema de validación, sin exportar posibles columnas personales adicionales.
+El destino es un CSV UTF-8 separado por punto y coma dentro de la carpeta
+privada ignorada por Git. Si ya existe, el comando falla para no sobrescribirlo.
+
+```bash
+conda run --no-capture-output -n labdiabetes-analisis python -B - <<'PY'
+from pathlib import Path
+
+import pandas as pd
+
+from scripts.validacion_externa_v2 import COLUMNAS
+
+origen = Path.home() / "Desktop/claude code practice/DATASET PACIENTES CLASIFICADOS.xlsx"
+destino = Path("data/private/sonoimagen_144.csv")
+if destino.exists():
+    raise FileExistsError("El CSV privado ya existe; conservarlo y revisar su procedencia")
+datos = pd.read_excel(
+    origen, sheet_name="Sheet1", engine="openpyxl",
+    dtype=object, keep_default_na=False,
+)
+columnas = ["ID", *COLUMNAS]
+faltantes = [columna for columna in columnas if columna not in datos.columns]
+if faltantes:
+    raise ValueError(f"Faltan encabezados requeridos: {faltantes}")
+destino.parent.mkdir(parents=True, exist_ok=True)
+with destino.open("x", encoding="utf-8", newline="") as archivo:
+    datos.loc[:, columnas].to_csv(archivo, sep=";", index=False, lineterminator="\n")
+print("CSV privado generado; no se muestran registros ni se agregan a Git")
+PY
+```
+
+Comprobar que la ruta está excluida, sin imprimir el contenido:
+
+```bash
+git check-ignore data/private/sonoimagen_144.csv
+```
+
+Para una ejecución expresamente autorizada de la validación externa:
+
+```bash
+conda run --no-capture-output -n labdiabetes-analisis python -B -m scripts.validacion_externa_v2 data/private/sonoimagen_144.csv
+```
+
+Este último comando inicia una API local, procesa el CSV y vuelve a escribir
+los reportes agregados y privados. **No ejecutarlo para consultar los resultados
+existentes**; conservar primero las evidencias originales si se autoriza una
+nueva ejecución. Ni el Excel, ni el CSV, ni los resultados individuales deben
+incluirse en commits. Esta documentación no contiene registros de pacientes.
