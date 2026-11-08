@@ -13,7 +13,7 @@ from sklearn.pipeline import Pipeline
 
 from api.v2.main import PROJECT_ROOT, create_app
 from api.v2.predictor import PredictorV2
-from api.v2.schemas import PROVISIONAL_RANGES
+from api.v2.schemas import TECHNICAL_LIMITS
 from src.data_loader import V2_REQUIRED_COLUMNS, apply_ptog_rule
 from src.training_v2 import load_partition
 
@@ -89,9 +89,9 @@ def test_ptog_at_or_above_140(client, ptog):
     assert body["categoria_final"] == "AR" and body["regla_aplicada"] == "ptog_mayor_140"
 
 
-@pytest.mark.parametrize("field", list(PROVISIONAL_RANGES))
-def test_out_of_provisional_range_rejected(client, field):  # API04
-    low, high = PROVISIONAL_RANGES[field]
+@pytest.mark.parametrize("field", list(TECHNICAL_LIMITS))
+def test_out_of_technical_limit_rejected(client, field):  # API04
+    low, high = TECHNICAL_LIMITS[field]
     for value in (low - 1, high + 1):
         value = int(value) if field == "edad_anios" else value
         response = client.post(URL, json=EXAMPLE | {field: value})
@@ -111,7 +111,7 @@ def test_invalid_types_rejected(client, changes):  # API04
 
 def test_malformed_and_nonfinite_rejected(client):  # API02
     headers = {"Content-Type": "application/json"}
-    assert client.post(URL, content="{", headers=headers).status_code == 422
+    assert client.post(URL, content="{", headers=headers).status_code == 400
     assert client.post(URL, content=json.dumps(EXAMPLE | {"hdl_mg_dl": float("nan")}),
                        headers=headers).status_code == 422
 
@@ -148,3 +148,19 @@ def test_categoria_final_reproduces_etiqueta_con_ptog(client, predictor):
         assert body["categoria_final"] == apply_ptog_rule(body["categoria_modelo"], payload.get("ptog_2h_mg_dl"))[0]
         if body["categoria_modelo"] == row["etiqueta_modelo"]:
             assert body["categoria_final"] == row["etiqueta_con_ptog"]
+
+
+def test_technical_limits_contain_all_nhanes_values():
+    """Ningún valor real de NHANES (22,142 registros) queda fuera del límite técnico."""
+    data = pd.read_csv(PROJECT_ROOT / "data/raw/dataset_NHANES_limpio.csv", sep=";")
+    for field, (low, high) in TECHNICAL_LIMITS.items():
+        values = data[field].dropna()
+        assert values.min() >= low and values.max() <= high, field
+
+
+@pytest.mark.parametrize("field", list(TECHNICAL_LIMITS))
+def test_values_on_technical_limit_accepted(client, field):
+    low, high = TECHNICAL_LIMITS[field]
+    for value in (low, high):
+        value = int(value) if field == "edad_anios" else value
+        assert client.post(URL, json=EXAMPLE | {field: value}).status_code == 200

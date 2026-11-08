@@ -1,8 +1,11 @@
 """Contrato JSON de la API v2: nueve variables obligatorias y PTOG opcional.
 
-Los rangos de aceptación son PROVISIONALES y están pendientes de revisión por
-la especialista. Solo pretenden rechazar errores evidentes de digitación o
-unidades; no son umbrales clínicos ni de clasificación.
+Los límites de aceptación son LÍMITES TÉCNICOS DE PLAUSIBILIDAD, decididos por
+el equipo: solo rechazan datos imposibles o mal digitados. No son criterios
+clínicos ni umbrales de clasificación, y contienen todos los valores observados
+en NHANES 2013–2023 (ver ``docs/v2/DECISIONES_V2.md``). Un valor dentro del
+límite técnico pero fuera del rango de entrenamiento se acepta con advertencia
+de extrapolación.
 """
 
 from datetime import datetime
@@ -11,26 +14,27 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 Category = Literal["AR", "MR", "BR"]
-RANGE_STATUS = "pendiente de revisión por la especialista"
+RANGE_STATUS = "límite técnico de plausibilidad (decisión del equipo; no es criterio clínico)"
 
-# (mínimo, máximo) inclusivos. Provisionales: pendiente de revisión por la especialista.
-PROVISIONAL_RANGES: dict[str, tuple[float, float]] = {
+# (mínimo, máximo) inclusivos. HbA1c (2.5) e insulina (0.1) se bajaron respecto de
+# la propuesta inicial (3 y 0.5) porque NHANES contiene 2.8 % y 0.14 µU/mL.
+TECHNICAL_LIMITS: dict[str, tuple[float, float]] = {
     "edad_anios": (18, 120),
     "glucemia_ayuno_mg_dl": (20, 1000),
     "hba1c_porcentaje": (2.5, 20),
     "insulina_ayuno_uU_ml": (0.1, 500),
-    "colesterol_total_mg_dl": (50, 700),
+    "colesterol_total_mg_dl": (50, 1000),
     "hdl_mg_dl": (5, 250),
-    "ldl_mg_dl": (5, 500),
+    "ldl_mg_dl": (10, 500),
     "trigliceridos_mg_dl": (10, 5000),
     "ptog_2h_mg_dl": (20, 1000),
 }
 
 
 def _number(field: str, description: str):
-    low, high = PROVISIONAL_RANGES[field]
+    low, high = TECHNICAL_LIMITS[field]
     return Annotated[float, Field(strict=True, allow_inf_nan=False, ge=low, le=high,
-                                  description=f"{description}. Rango provisional [{low}, {high}], {RANGE_STATUS}")]
+                                  description=f"{description}. Límite [{low}, {high}], {RANGE_STATUS}")]
 
 
 class EstimateRequestV2(BaseModel):
@@ -40,7 +44,7 @@ class EstimateRequestV2(BaseModel):
 
     id_solicitud: str | None = Field(default=None, min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.:-]+$",
                                      description="Identificador de trazabilidad; si se omite, la API lo genera")
-    edad_anios: Annotated[StrictInt, Field(ge=18, le=120, description=f"Edad en años. Rango provisional [18, 120], {RANGE_STATUS}")]
+    edad_anios: Annotated[StrictInt, Field(ge=18, le=120, description=f"Edad en años. Límite [18, 120], {RANGE_STATUS}")]
     sexo: Literal["F", "M"]
     glucemia_ayuno_mg_dl: _number("glucemia_ayuno_mg_dl", "Glucemia en ayunas, mg/dL")
     hba1c_porcentaje: _number("hba1c_porcentaje", "HbA1c, %")

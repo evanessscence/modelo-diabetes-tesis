@@ -4,6 +4,7 @@ Arranque local: uvicorn api.v2.main:app --host 127.0.0.1 --port 8001 --workers 1
 """
 
 import logging
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -34,6 +35,9 @@ def create_app(project_root: Path = PROJECT_ROOT) -> FastAPI:
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError):
         fields = EstimateRequestV2.model_fields
+        if any(item["type"] == "json_invalid" for item in exc.errors()):
+            # JSON sintácticamente inválido: 400 (Tabla 6); el contenido inválido es 422.
+            return JSONResponse(status_code=400, content={"estado": "rechazada", "error": "JSON mal formado"})
         details = []
         for item in exc.errors():
             field = next((x for x in item["loc"] if isinstance(x, str) and x != "body"), None)
@@ -64,4 +68,5 @@ def create_app(project_root: Path = PROJECT_ROOT) -> FastAPI:
     return app
 
 
-app = create_app()
+# La variable LABDIABETES_V2_ROOT permite apuntar a otra raíz (pruebas de modelo no disponible).
+app = create_app(Path(os.environ.get("LABDIABETES_V2_ROOT", PROJECT_ROOT)))
