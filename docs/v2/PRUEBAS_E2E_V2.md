@@ -11,7 +11,9 @@
 conda run -n tesis-diabetes python -m scripts.e2e_api_v2
 ```
 
-**Resultado global: 60 casos, 50 aprobados, 10 fallidos.** Los 10 fallidos son casos en el límite exacto de un umbral clínico (sección 3).
+**Resultado vigente, con el piso de seguridad clínico (sección 4): 60 casos, 60 aprobados.**
+
+La primera corrida, sin piso, dio 50 aprobados y 10 fallidos en los límites (sección 3). Sus archivos se conservan en el commit `2f3d631`; los actuales en `results/v2/e2e/` corresponden a la corrida con piso.
 
 ## 1. Casos funcionales, errores, paridad y disponibilidad: 28 de 28 aprobados
 
@@ -35,7 +37,7 @@ conda run -n tesis-diabetes python -m scripts.e2e_api_v2
 | E2E-90 | API detenida | error de conexión | `httpx.ConnectError` | aprobado |
 | E2E-91/92 | Modelo no cargado (raíz vacía) | 503 en health y en estimación, sin categoría | 503 / 503 | aprobado |
 
-## 2. Rendimiento (NF01): aprobado
+## 2. Rendimiento (NF01): aprobado (primera corrida)
 
 Condiciones: 10 solicitudes de calentamiento y luego 100 solicitudes con registros de prueba variados; 1 worker en el mismo equipo. Meta: p95 ≤ 3 s.
 
@@ -46,7 +48,7 @@ Condiciones: 10 solicitudes de calentamiento y luego 100 solicitudes con registr
 
 Las cifras se midieron en el equipo de desarrollo, en loopback y sin Laravel. Describen esta capacidad observada; no acreditan disponibilidad continua ni escalabilidad.
 
-## 3. Valores en el límite de los umbrales clínicos: 22 de 32 aprobados
+## 3. Valores en el límite de los umbrales clínicos, sin piso: 22 de 32 aprobados (primera corrida)
 
 - **Base:** un paciente BR artificial; se cambia una variable por vez.
 - **Referencia:** la regla de la especialista (AR, MR o BR según la Tabla 1).
@@ -91,3 +93,41 @@ Opciones para el equipo (no se aplicó ninguna; la selección del modelo se mant
 | (a) | Documentarlo como limitación. |
 | (b) | Mostrar en el reporte una advertencia cuando algún valor esté a ± 1 unidad de un umbral. |
 | (c) | Como la etiqueta es una regla determinista, calcular la categoría aplicando la regla de la especialista en la API y conservar el modelo como dato secundario. |
+
+## 4. Repetición con el piso de seguridad clínico
+
+Decisión del equipo: ver `DECISIONES_V2.md`, sección 7. `categoria_final` = máx(`categoria_modelo`, categoría de la regla) y nunca se baja la del modelo.
+
+- **Criterio de aprobado para los casos de límite:**
+  - `categoria_final` = máx(modelo, regla) y nunca menor que la regla;
+  - `regla_aplicada` informada solo cuando la regla eleva;
+  - `categoria_criterio_clinico` igual a la regla.
+- **Detalle por caso:** `results/v2/e2e/limites_piso_seguridad.csv`.
+
+| Resultado (32 casos de límite) | Casos |
+|---|---|
+| `categoria_final` coincide con la regla | **28** |
+| `categoria_final` por encima de la regla (el modelo es más conservador; no se baja) | **4**: glucemia 99.9 → AR, HbA1c 5.59 → AR y triglicéridos 150 → MR (dos casos) |
+| `categoria_final` por debajo de la regla | **0** |
+| Piso activado (la regla elevó al modelo) | 8 |
+
+Los 8 casos en que se activó el piso:
+
+| Valor | Modelo → final | Criterio |
+|---|---|---|
+| Insulina 10.01 (dos casos) | BR → MR | `insulina_mayor_10` |
+| Colesterol total 200.1 y 201 | BR → MR | `colesterol_total_mayor_200` |
+| HDL 49.9 | BR → MR | `hdl_menor_50` |
+| LDL 70.1 | BR → MR | `ldl_mayor_70` |
+| PTOG 140 (dos casos) | BR → AR | `ptog_mayor_140` |
+
+**Sobre la indicación de "coincidir con la regla en todos los casos":** es incompatible con "nunca bajar la categoría del modelo" en los 4 casos donde el modelo da más riesgo que la regla. Se aplicó la decisión de no bajar nunca. Esos 4 casos quedan por encima de la regla, con una advertencia que lo explica.
+
+**Rendimiento** (con piso; 10 de calentamiento y 100 solicitudes):
+
+| Escenario | Mediana | p95 | Errores |
+|---|---|---|---|
+| 1 cliente | 11.6 ms | 13.0 ms | 0 % |
+| 5 clientes | 69.8 ms | 87.5 ms | 0 % |
+
+**Paridad API13:** 50/50 registros con la misma `categoria_modelo` y la misma `categoria_final` = máx(modelo, regla); diferencia de score 0.0.

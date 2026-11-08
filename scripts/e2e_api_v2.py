@@ -16,7 +16,6 @@ import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
-from decimal import Decimal
 from pathlib import Path
 
 import httpx
@@ -25,7 +24,7 @@ import numpy as np
 import pandas as pd
 
 from scripts.servidor_api_v2 import PROJECT_ROOT, servidor
-from src.data_loader import V2_REQUIRED_COLUMNS, apply_ptog_rule, classify_v2_without_ptog
+from src.data_loader import RISK_ORDER, V2_REQUIRED_COLUMNS, clinical_rule_v2
 from src.training_v2 import load_partition
 
 URL = "/api/v2/estimaciones"
@@ -46,9 +45,11 @@ def registrar(codigo: str, grupo: str, descripcion: str, esperado: str, obtenido
 
 def regla(payload: dict) -> str:
     """Categoría según la regla de la especialista (9 variables + PTOG)."""
-    valores = {k: Decimal(str(v)) for k, v in payload.items() if k in V2_REQUIRED_COLUMNS and k not in ("sexo", "edad_anios")}
-    ptog = payload.get("ptog_2h_mg_dl")
-    return apply_ptog_rule(classify_v2_without_ptog(valores), None if ptog is None else Decimal(str(ptog)))[0]
+    return clinical_rule_v2(payload)[0]
+
+
+def mayor(a: str, b: str) -> str:
+    return max(a, b, key=RISK_ORDER.get)
 
 
 def post(cliente: httpx.Client, cuerpo: dict | str) -> httpx.Response:
@@ -105,8 +106,16 @@ def casos_error(c: httpx.Client) -> None:
                   "" if sin_eco else "la respuesta repite el valor recibido")
 
 
+limites: list[dict] = []
+
+
 def casos_limite(c: httpx.Client) -> None:
-    """Valores en el límite exacto de cada umbral, comparados con la regla de la especialista."""
+    """Valores en el límite de cada umbral, con piso de seguridad.
+
+    Aprobado: categoria_final = máx(modelo, regla) y nunca por debajo de la
+    regla; regla_aplicada informada solo cuando la regla eleva. Se registra
+    aparte si categoria_final coincide exactamente con la regla.
+    """
     pares = [
         ("glucemia_ayuno_mg_dl", [99.9, 100.0], [99.0, 100.0]),
         ("hba1c_porcentaje", [5.59, 5.6], [5.5, 5.6]),
@@ -124,11 +133,23 @@ def casos_limite(c: httpx.Client) -> None:
             for valor in valores:
                 payload = BR | {campo: valor}
                 r = post(c, payload); b = r.json()
-                esperado = regla(payload)
+                criterio = regla(payload)
+                esperado = mayor(b["categoria_modelo"], criterio)
+                eleva = RISK_ORDER[criterio] > RISK_ORDER[b["categoria_modelo"]]
+                ok = (r.status_code == 200 and b["categoria_final"] == esperado
+                      and RISK_ORDER[b["categoria_final"]] >= RISK_ORDER[criterio]
+                      and (b["regla_aplicada"] is not None) == eleva
+                      and b["categoria_criterio_clinico"] == criterio)
+                relacion = ("coincide con la regla" if b["categoria_final"] == criterio else
+                            "por encima de la regla (modelo más conservador)" if RISK_ORDER[b["categoria_final"]] > RISK_ORDER[criterio]
+                            else "POR DEBAJO de la regla")
                 numero += 1
-                registrar(f"E2E-{numero}", grupo, f"{campo} = {valor}", f"200, {esperado} (regla)",
-                          f"{r.status_code}, final={b.get('categoria_final')} (modelo={b.get('categoria_modelo')})",
-                          r.status_code == 200 and b["categoria_final"] == esperado, nota)
+                limites.append({"campo": campo, "valor": valor, "grupo": grupo, "modelo": b["categoria_modelo"],
+                                "regla": criterio, "final": b["categoria_final"], "regla_aplicada": b["regla_aplicada"],
+                                "relacion": relacion})
+                registrar(f"E2E-{numero}", grupo, f"{campo} = {valor}", f"200, final = máx(modelo, regla {criterio}), nunca < regla",
+                          f"{r.status_code}, final={b['categoria_final']} (modelo={b['categoria_modelo']}, regla_aplicada={b['regla_aplicada']}); {relacion}",
+                          ok, nota)
 
 
 def payload_desde_fila(fila: pd.Series, con_ptog: bool = True) -> dict:
@@ -152,7 +173,7 @@ def paridad(c: httpx.Client) -> dict:
         b = post(c, payload).json()
         diferencia = max(abs(b["score_estimado"][k] - s) for k, s in zip(modelo.classes_, scores))
         diferencias.append(diferencia)
-        final_directo = apply_ptog_rule(categoria, payload.get("ptog_2h_mg_dl"))[0]
+        final_directo = mayor(categoria, regla(payload))
         iguales += b["categoria_modelo"] == categoria and b["categoria_final"] == final_directo
     maxima = max(diferencias)
     registrar("E2E-API13", "paridad", "50 registros de prueba: artefacto directo frente a la API",
@@ -242,6 +263,7 @@ def main() -> None:
 
     tabla = pd.DataFrame(casos)
     tabla.to_csv(SALIDA / "casos_e2e.csv", sep=";", index=False)
+    pd.DataFrame(limites).to_csv(SALIDA / "limites_piso_seguridad.csv", sep=";", index=False)
     resumen = {
         "fecha": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "servidor": "uvicorn api.v2.main:app, 1 worker, 127.0.0.1",
@@ -249,6 +271,8 @@ def main() -> None:
         "fallidos": int((tabla.resultado == "fallido").sum()),
         "fallidos_por_grupo": tabla[tabla.resultado == "fallido"].groupby("grupo").size().to_dict(),
         "paridad": datos_paridad, "rendimiento": datos_rendimiento,
+        "limites_relacion_con_regla": pd.DataFrame(limites)["relacion"].value_counts().to_dict(),
+        "limites_piso_activado": int(sum(l["regla_aplicada"] is not None for l in limites)),
     }
     (SALIDA / "resumen_e2e.json").write_text(json.dumps(resumen, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(resumen, indent=2, ensure_ascii=False))
