@@ -160,3 +160,62 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+# ---------------------------------------------------------------------------
+# Partición de la versión 2 (independiente de la partición v1)
+# ---------------------------------------------------------------------------
+
+V2_PARTITION_PATH = Path("data/processed/v2/particiones_v2.csv")
+V2_PARTITION_METADATA_PATH = Path("data/processed/v2/particiones_v2_metadata.json")
+V2_SPLIT_SEED = 2026
+
+
+def split_v2(project_root: Path | None = None, test_size: float = 0.20,
+             random_state: int = V2_SPLIT_SEED) -> dict:
+    """Divide el conjunto v2 80/20, estratificando por la combinación de etiquetas.
+
+    El estrato combina ``etiqueta_modelo`` y ``etiqueta_con_ptog`` para que los
+    registros reclasificados por PTOG queden repartidos en ambas particiones.
+    Se guardan los ``seqn`` de cada partición y la huella SHA-256 del conjunto.
+    """
+
+    import hashlib
+    import json
+
+    import numpy as np
+    import pandas as pd
+
+    from src.data_loader import V2_DATASET_PATH
+
+    root = project_root or Path(__file__).resolve().parents[1]
+    dataset_path = root / V2_DATASET_PATH
+    data = pd.read_csv(dataset_path, sep=";")
+    strata = data["etiqueta_modelo"] + "|" + data["etiqueta_con_ptog"]
+    train_ids, test_ids = train_test_split(
+        data["seqn"], test_size=test_size, random_state=random_state, stratify=strata
+    )
+    partition = pd.DataFrame({"seqn": data["seqn"]})
+    partition["particion"] = np.where(partition["seqn"].isin(set(test_ids)), "prueba", "entrenamiento")
+    (root / V2_PARTITION_PATH).parent.mkdir(parents=True, exist_ok=True)
+    partition.to_csv(root / V2_PARTITION_PATH, sep=";", index=False)
+    joined = data.merge(partition, on="seqn")
+    metadata = {
+        "conjunto": str(V2_DATASET_PATH),
+        "sha256_conjunto": hashlib.sha256(dataset_path.read_bytes()).hexdigest(),
+        "semilla": random_state,
+        "proporcion_prueba": test_size,
+        "estratificacion": "etiqueta_modelo|etiqueta_con_ptog",
+        "conteos": {
+            name: {
+                "total": int(len(group)),
+                "etiqueta_modelo": group["etiqueta_modelo"].value_counts().to_dict(),
+                "etiqueta_con_ptog": group["etiqueta_con_ptog"].value_counts().to_dict(),
+            }
+            for name, group in joined.groupby("particion")
+        },
+    }
+    (root / V2_PARTITION_METADATA_PATH).write_text(
+        json.dumps(metadata, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    return metadata

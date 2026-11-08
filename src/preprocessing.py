@@ -72,3 +72,44 @@ def build_svm_preprocessor() -> ColumnTransformer:
         remainder="drop",
         sparse_threshold=0.0,
     )
+
+
+# ---------------------------------------------------------------------------
+# Versión 2: nueve variables obligatorias, sin imputación (v1 no se modifica)
+# ---------------------------------------------------------------------------
+
+from src.data_loader import V2_REQUIRED_COLUMNS  # noqa: E402
+
+V2_NUMERIC_PREDICTORS = tuple(c for c in V2_REQUIRED_COLUMNS if c != "sexo")
+
+
+def select_predictors_v2(data: pd.DataFrame) -> pd.DataFrame:
+    """Selecciona las nueve variables v2 y rechaza faltantes en lugar de imputar."""
+
+    missing = [column for column in V2_REQUIRED_COLUMNS if column not in data.columns]
+    if missing:
+        raise ValueError(f"Faltan columnas predictoras v2: {', '.join(missing)}")
+    predictors = data.loc[:, list(V2_REQUIRED_COLUMNS)].copy()
+    for column in V2_NUMERIC_PREDICTORS:
+        predictors[column] = pd.to_numeric(predictors[column], errors="raise").astype(float)
+    if predictors.isna().any().any():
+        raise ValueError("La versión 2 no admite valores faltantes en las nueve variables")
+    return predictors
+
+
+def build_preprocessor_v2(scale: bool = True) -> ColumnTransformer:
+    """Construye, sin ajustar, el preprocesamiento v2 (sin imputadores).
+
+    ``scale=False`` deja pasar los valores numéricos sin estandarizar
+    (Random Forest no depende de la escala).
+    """
+
+    numeric = StandardScaler() if scale else "passthrough"
+    return ColumnTransformer(
+        transformers=[
+            ("numeric", numeric, list(V2_NUMERIC_PREDICTORS)),
+            ("categorical", OneHotEncoder(handle_unknown="error", sparse_output=False), ["sexo"]),
+        ],
+        remainder="drop",
+        sparse_threshold=0.0,
+    )

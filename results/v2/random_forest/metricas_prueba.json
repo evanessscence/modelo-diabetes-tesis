@@ -1,0 +1,230 @@
+{
+  "version_modelo": "v2-random_forest",
+  "sha256_modelo": "4fde6f8b8976633439917d7759b7d0da3f73a69150180a21364f4fb30e1167ca",
+  "mejores_parametros": {
+    "classifier__max_depth": null,
+    "classifier__max_features": null,
+    "classifier__min_samples_leaf": 1
+  },
+  "manejo_desbalance": "class_weight='balanced_subsample' en RandomForestClassifier.",
+  "cv_entrenamiento": {
+    "pliegues": 5,
+    "semilla": 42,
+    "f1_macro_media": 0.9991341893395177,
+    "f1_macro_desviacion": 0.0017316213209646492,
+    "exactitud_balanceada_media": 0.9998749218261412
+  },
+  "prueba_etiqueta_modelo": {
+    "clases": [
+      "AR",
+      "MR",
+      "BR"
+    ],
+    "n_observaciones": 1976,
+    "matriz_confusion": [
+      [
+        1258,
+        0,
+        0
+      ],
+      [
+        0,
+        667,
+        0
+      ],
+      [
+        0,
+        0,
+        51
+      ]
+    ],
+    "exactitud": 1.0,
+    "por_clase": {
+      "AR": {
+        "soporte": 1258,
+        "precision": 1.0,
+        "sensibilidad": 1.0,
+        "especificidad": 1.0,
+        "f1": 1.0,
+        "roc_auc_ovr": 1.0
+      },
+      "MR": {
+        "soporte": 667,
+        "precision": 1.0,
+        "sensibilidad": 1.0,
+        "especificidad": 1.0,
+        "f1": 1.0,
+        "roc_auc_ovr": 1.0
+      },
+      "BR": {
+        "soporte": 51,
+        "precision": 1.0,
+        "sensibilidad": 1.0,
+        "especificidad": 1.0,
+        "f1": 1.0,
+        "roc_auc_ovr": 1.0
+      }
+    },
+    "promedio_macro": {
+      "precision": 1.0,
+      "sensibilidad": 1.0,
+      "especificidad": 1.0,
+      "f1": 1.0,
+      "roc_auc_ovr": 1.0
+    },
+    "promedio_ponderado": {
+      "precision": 1.0,
+      "sensibilidad": 1.0,
+      "especificidad": 1.0,
+      "f1": 1.0
+    },
+    "brier_multiclase": 5.3744939271255065e-05
+  },
+  "intervalos_bootstrap_95": {
+    "metodo": "bootstrap percentil, remuestreo de observaciones con reemplazo",
+    "replicas_solicitadas": 1000,
+    "replicas_omitidas_por_clase_ausente": 0,
+    "semilla": 42,
+    "nivel_confianza": 0.95,
+    "intervalos": {
+      "AR.precision": [
+        1.0,
+        1.0
+      ],
+      "AR.sensibilidad": [
+        1.0,
+        1.0
+      ],
+      "AR.especificidad": [
+        1.0,
+        1.0
+      ],
+      "AR.f1": [
+        1.0,
+        1.0
+      ],
+      "AR.roc_auc_ovr": [
+        1.0,
+        1.0
+      ],
+      "MR.precision": [
+        1.0,
+        1.0
+      ],
+      "MR.sensibilidad": [
+        1.0,
+        1.0
+      ],
+      "MR.especificidad": [
+        1.0,
+        1.0
+      ],
+      "MR.f1": [
+        1.0,
+        1.0
+      ],
+      "MR.roc_auc_ovr": [
+        1.0,
+        1.0
+      ],
+      "BR.precision": [
+        1.0,
+        1.0
+      ],
+      "BR.sensibilidad": [
+        1.0,
+        1.0
+      ],
+      "BR.especificidad": [
+        1.0,
+        1.0
+      ],
+      "BR.f1": [
+        1.0,
+        1.0
+      ],
+      "BR.roc_auc_ovr": [
+        1.0,
+        1.0
+      ],
+      "macro.f1": [
+        1.0,
+        1.0
+      ],
+      "macro.roc_auc_ovr": [
+        1.0,
+        1.0
+      ],
+      "exactitud": [
+        1.0,
+        1.0
+      ],
+      "brier_multiclase": [
+        1.3607737291947802e-06,
+        0.0001230544309491678
+      ]
+    }
+  },
+  "error_calibracion_esperado": {
+    "AR": 0.0,
+    "BR": 0.0002108636977058015,
+    "MR": 0.0002108636977057876
+  },
+  "categoria_final_vs_etiqueta_con_ptog": {
+    "concordancia": 1.0,
+    "metricas": {
+      "exactitud": 1.0,
+      "por_clase": {
+        "AR": {
+          "soporte": 1282,
+          "precision": 1.0,
+          "sensibilidad": 1.0,
+          "especificidad": 1.0,
+          "f1": 1.0,
+          "roc_auc_ovr": 0.9906396255850234
+        },
+        "MR": {
+          "soporte": 644,
+          "precision": 1.0,
+          "sensibilidad": 1.0,
+          "especificidad": 1.0,
+          "f1": 1.0,
+          "roc_auc_ovr": 0.99135296010296
+        },
+        "BR": {
+          "soporte": 50,
+          "precision": 1.0,
+          "sensibilidad": 1.0,
+          "especificidad": 1.0,
+          "f1": 1.0,
+          "roc_auc_ovr": 0.9997196261682243
+        }
+      },
+      "promedio_macro": {
+        "precision": 1.0,
+        "sensibilidad": 1.0,
+        "especificidad": 1.0,
+        "f1": 1.0,
+        "roc_auc_ovr": 0.9939040706187359
+      },
+      "matriz_confusion": [
+        [
+          1282,
+          0,
+          0
+        ],
+        [
+          0,
+          644,
+          0
+        ],
+        [
+          0,
+          0,
+          50
+        ]
+      ]
+    },
+    "nota": "Las probabilidades no incorporan PTOG; Brier/AUC de este bloque no son interpretables."
+  }
+}

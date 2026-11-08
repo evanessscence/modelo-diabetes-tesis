@@ -1,0 +1,26 @@
+{
+  "evaluado_en_prueba": true,
+  "fecha": "2026-11-08T00:16:45+00:00",
+  "n_prueba": 1976,
+  "conteo_prueba_etiqueta_modelo": {
+    "AR": 1258,
+    "MR": 667,
+    "BR": 51
+  },
+  "conteo_prueba_etiqueta_con_ptog": {
+    "AR": 1282,
+    "MR": 644,
+    "BR": 50
+  },
+  "brier_referencia_frecuencias": 0.48008358543184776,
+  "candidato_api_provisional_fijado_antes": "random_forest",
+  "figuras_generadas": false,
+  "versiones": {
+    "python": "3.11.18",
+    "scikit-learn": "1.9.1",
+    "pandas": "3.1.0",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "joblib": "1.6.0"
+  }
+}

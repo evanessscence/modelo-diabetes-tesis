@@ -286,6 +286,131 @@ def audit_dataset(project_root: Path = PROJECT_ROOT) -> dict[str, int]:
     }
 
 
+# ---------------------------------------------------------------------------
+# Versión 2 del etiquetado (v1 permanece sin cambios en las funciones anteriores)
+# ---------------------------------------------------------------------------
+
+V2_DATASET_PATH = Path("data/processed/v2/dataset_NHANES_v2.csv")
+V2_SUMMARY_PATH = Path("results/v2/etiquetado_resumen.json")
+V2_REQUIRED_COLUMNS = (
+    "edad_anios",
+    "sexo",
+    "glucemia_ayuno_mg_dl",
+    "hba1c_porcentaje",
+    "insulina_ayuno_uU_ml",
+    "colesterol_total_mg_dl",
+    "hdl_mg_dl",
+    "ldl_mg_dl",
+    "trigliceridos_mg_dl",
+)
+V2_OPTIONAL_COLUMN = "ptog_2h_mg_dl"
+V2_DATASET_COLUMNS = (
+    ("seqn",) + V2_REQUIRED_COLUMNS + (V2_OPTIONAL_COLUMN, "etiqueta_modelo", "etiqueta_con_ptog")
+)
+
+
+def classify_v2_without_ptog(values: dict[str, Decimal]) -> str:
+    """Etiqueta objetivo del modelo v2: umbrales de la especialista sin PTOG.
+
+    Requiere las nueve variables obligatorias. Prioridad AR > MR > BR.
+    """
+
+    if values["glucemia_ayuno_mg_dl"] >= 100 or values["hba1c_porcentaje"] >= Decimal("5.6"):
+        return "AR"
+    if (
+        values["insulina_ayuno_uU_ml"] > 10
+        or values["colesterol_total_mg_dl"] > 200
+        or values["hdl_mg_dl"] < 50
+        or values["ldl_mg_dl"] > 70
+        or values["trigliceridos_mg_dl"] > 150
+    ):
+        return "MR"
+    return "BR"
+
+
+def apply_ptog_rule(category: str, ptog: Decimal | float | None) -> tuple[str, str | None]:
+    """Regla clínica de la especialista: PTOG ≥ 140 mg/dL eleva a AR.
+
+    La PTOG solo puede elevar la categoría; su ausencia o un valor < 140 no la
+    modifica. Devuelve la categoría final y el nombre de la regla, que se
+    informa siempre que PTOG ≥ 140, aunque el modelo ya hubiera estimado AR.
+    """
+
+    if ptog is not None and ptog >= 140:
+        return "AR", "ptog_mayor_140"
+    return category, None
+
+
+def label_dataset_v2(rows: list[dict[str, str]]) -> tuple[list[dict[str, object]], dict]:
+    """Construye el conjunto v2 sin imputar: excluye filas sin alguna obligatoria.
+
+    ``etiqueta_modelo`` usa solo las nueve variables (objetivo de entrenamiento).
+    ``etiqueta_con_ptog`` es la clasificación completa de la especialista.
+    """
+
+    labeled: list[dict[str, object]] = []
+    excluded = 0
+    for row_number, row in enumerate(rows, start=2):
+        if any(not row[column].strip() for column in V2_REQUIRED_COLUMNS):
+            excluded += 1
+            continue
+        values = {
+            column: _number(row[column], column, row_number)
+            for column in V2_REQUIRED_COLUMNS
+            if column != "sexo"
+        }
+        ptog = _number(row[V2_OPTIONAL_COLUMN], V2_OPTIONAL_COLUMN, row_number)
+        model_label = classify_v2_without_ptog(values)
+        full_label, _ = apply_ptog_rule(model_label, ptog)
+        labeled.append(
+            {column: row[column] for column in ("seqn",) + V2_REQUIRED_COLUMNS + (V2_OPTIONAL_COLUMN,)}
+            | {"etiqueta_modelo": model_label, "etiqueta_con_ptog": full_label}
+        )
+
+    def counts(key: str) -> dict[str, int]:
+        return {c: sum(1 for r in labeled if r[key] == c) for c in CATEGORIES}
+
+    ptog_table = {
+        c: {
+            "ptog_presente": sum(1 for r in labeled if r["etiqueta_con_ptog"] == c and str(r[V2_OPTIONAL_COLUMN]).strip()),
+            "ptog_ausente": sum(1 for r in labeled if r["etiqueta_con_ptog"] == c and not str(r[V2_OPTIONAL_COLUMN]).strip()),
+        }
+        for c in CATEGORIES
+    }
+    transitions = Counter(
+        f"{r['etiqueta_modelo']}->{r['etiqueta_con_ptog']}"
+        for r in labeled
+        if r["etiqueta_modelo"] != r["etiqueta_con_ptog"]
+    )
+    summary = {
+        "registros_entrada": len(rows),
+        "excluidos_por_obligatoria_faltante": excluded,
+        "registros_v2": len(labeled),
+        "conteo_etiqueta_modelo": counts("etiqueta_modelo"),
+        "conteo_etiqueta_con_ptog": counts("etiqueta_con_ptog"),
+        "clase_con_ptog_vs_presencia_ptog": ptog_table,
+        "registros_que_difieren": sum(transitions.values()),
+        "transiciones_por_ptog": dict(transitions),
+    }
+    return labeled, summary
+
+
+def build_dataset_v2(project_root: Path = PROJECT_ROOT) -> dict:
+    """Lee el archivo original de NHANES, etiqueta v2 y exporta conjunto y resumen."""
+
+    import json
+
+    raw = read_csv(project_root, RAW_PATH, RAW_COLUMNS)
+    validate_data(raw, classified=False)
+    _index_unique(raw, str(RAW_PATH))
+    labeled, summary = label_dataset_v2(raw)
+    _write_csv(project_root / V2_DATASET_PATH, V2_DATASET_COLUMNS, labeled)
+    summary_path = project_root / V2_SUMMARY_PATH
+    summary_path.parent.mkdir(parents=True, exist_ok=True)
+    summary_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    return summary
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Audita el conjunto clasificado de NHANES")
     parser.add_argument("--project-root", type=Path, default=PROJECT_ROOT)

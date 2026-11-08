@@ -1,0 +1,15 @@
+{
+  "estado": "candidato_provisional_para_pruebas_de_integracion",
+  "advertencia": "No es la selección definitiva; esta queda pendiente de los criterios acordados con la especialista.",
+  "criterio": "mayor F1 macro medio en validación cruzada de entrenamiento (sin usar la prueba)",
+  "f1_macro_cv": {
+    "knn": 0.7932519343362225,
+    "svm": 0.9058966891253393,
+    "random_forest": 0.9991341893395177
+  },
+  "candidato": "random_forest",
+  "version_modelo": "v2-random_forest",
+  "metadatos": "models/candidates/v2/random_forest_v2_metadata.json",
+  "sha256_modelo": "4fde6f8b8976633439917d7759b7d0da3f73a69150180a21364f4fb30e1167ca",
+  "fecha": "2026-11-08T00:16:21+00:00"
+}
