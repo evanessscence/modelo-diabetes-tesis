@@ -50,6 +50,22 @@ La columna de presencia de PTOG se calcula sobre `etiqueta_con_ptog`.
 
 Sobre la búsqueda de SVM: C = 10000 está en el borde de la rejilla, que se amplió desde C ≤ 100. La mejora fue marginal (0.897 → 0.906), dentro de la variabilidad entre pliegues.
 
+### 3.1 Rejilla ampliada de SVM (solo CV; `src/explore_svm_grid_v2.py`)
+
+- **Rejilla:** C ∈ {0.1 … 1e5} × γ ∈ {scale, 0.01, 0.1, 0.3, 1}, 35 combinaciones.
+- **Alcance:** solo validación cruzada en entrenamiento. No se guardó ni reemplazó artefacto y no se leyó la prueba.
+- **Resultados:** en `results/v2/svm_rejilla_ampliada/`.
+
+| | C | γ | F1 macro CV |
+|---|---|---|---|
+| Artefacto evaluado en prueba | 10000 | 0.1 | 0.906 ± 0.018 |
+| Mejor de la rejilla ampliada | 1e5 | 0.01 | 0.922 ± 0.013 |
+
+- **El óptimo sigue en el borde:** queda en una esquina de la rejilla (C máximo y γ mínimo) y sigue desplazándose al ampliarla.
+- **Lectura:** el SVM tiende a un régimen de margen duro y casi lineal para aproximar los umbrales en escalón de la regla, es decir, no hay un óptimo estable.
+- **Tamaño de la mejora:** +0.016, apenas mayor que una desviación estándar entre pliegues (0.013). La exactitud balanceada no mejora (0.933 frente a 0.934 con C = 1e4 y γ = 0.01).
+- **Decisión:** se documenta como limitación del SVM con esta etiqueta. **No se reevaluó la prueba**, y el artefacto `svm_v2.joblib` y sus métricas de prueba (sección 4) se conservan.
+
 ## 4. Evaluación única en la prueba (`src/compare_models_v2.py`)
 
 - La prueba se evaluó una sola vez y quedó registrada en `results/v2/prueba_evaluada.json`. El script se niega a reevaluarla.
@@ -133,4 +149,67 @@ $P -m src.compare_models_v2      # una sola vez; se bloquea si ya se evaluó
 $P -m pytest -q
 ```
 
-Matplotlib no está instalado en el entorno `tesis-diabetes` (aunque figura en `environment.yml`), así que no se generaron las figuras PNG; las tablas CSV de ROC y calibración sí se generaron. No se instaló para evitar alterar las versiones fijadas.
+## 8. Figuras (`scripts/generar_figuras_v2.py`)
+
+- **Script independiente:** solo usa pandas, numpy y matplotlib, y no importa `src/` ni carga modelos. Sirve para Colab o Jupyter, fuera del entorno de la API (`tesis-diabetes` no tiene matplotlib y no se instaló, para no alterar las versiones fijadas).
+- **Entrada:** los CSV de `results/v2/<modelo>/`.
+- **Salidas:**
+  - `results/v2/figuras/`: `matrices_confusion.png`, `roc_AR.png`, `roc_MR.png`, `roc_BR.png`, `roc_todas.png` y `calibracion.png`.
+  - `results/v2/complementario/figuras/`: las mismas figuras, para el análisis exploratorio.
+
+```bash
+python scripts/generar_figuras_v2.py --resultados results/v2
+python scripts/generar_figuras_v2.py --resultados results/v2/complementario --sufijo "(exploratorio, 7 variables sin glucemia ni HbA1c)"
+```
+
+**Limitación de la calibración de BR.** Casi todos los scores de BR están cerca de 0, así que los intervalos por cuantiles colapsan y la curva de BR tiene pocos puntos. Es exploratoria.
+- **Modelos principales:** no se guardaron los scores por observación, y rehacer la curva con otros intervalos exigiría volver a predecir sobre la prueba. No se hizo.
+- **Análisis complementario:** sí guarda `scores_prueba.csv`, con `seqn`, referencia, estimada y los scores, sin variables clínicas.
+
+## 9. Análisis complementario 4.8.3 — EXPLORATORIO (`src/complementary_v2.py`)
+
+**No es un modelo para la API.** Los metadatos lo marcan como `apto_para_api: false` y la API v2 rechaza cargarlo.
+
+- **Variables (7):** edad, sexo, insulina, colesterol total, HDL, LDL y triglicéridos. **Sin glucemia ni HbA1c.**
+- **Objetivo:** `etiqueta_modelo`, con la misma partición v2.
+- **Procedimiento:** mismas rejillas que los modelos principales y CV de 5 pliegues solo en entrenamiento.
+- **Evaluación en prueba:** una sola vez, registrada en `results/v2/complementario/prueba_evaluada.json`.
+
+| Modelo | Hiperparámetros | F1 macro CV | F1 macro prueba [IC 95 %] | AUC macro [IC 95 %] | Exactitud | Brier [IC 95 %] |
+|---|---|---|---|---|---|---|
+| KNN (sin manejo del desbalance) | k = 15, Manhattan, distancia | 0.636 | 0.642 [0.594, 0.687] | 0.830 [0.811, 0.847] | 0.722 | 0.382 [0.363, 0.402] |
+| SVM | C = 100, γ = 0.1, balanced | 0.683 | 0.707 [0.670, 0.741] | 0.847 [0.832, 0.861] | 0.734 | 0.377 [0.362, 0.392] |
+| Random Forest | prof. 16, sqrt, hoja 3, balanced_subsample | 0.714 | 0.734 [0.699, 0.764] | 0.860 [0.845, 0.873] | 0.744 | 0.361 [0.344, 0.378] |
+
+Referencias triviales sobre la misma prueba:
+- Clase mayoritaria: F1 macro 0.259.
+- Frecuencias de clase: Brier 0.480.
+
+**Métricas por clase en prueba, con IC 95 % por bootstrap**
+
+| Clase | Modelo | Precisión | Sensibilidad | Especificidad | F1 | AUC OvR |
+|---|---|---|---|---|---|---|
+| AR (1,258) | KNN | 0.759 [0.737, 0.780] | 0.839 [0.818, 0.859] | 0.532 [0.496, 0.570] | 0.797 [0.781, 0.813] | 0.760 [0.737, 0.784] |
+| | SVM | 0.814 [0.793, 0.834] | 0.766 [0.742, 0.789] | 0.694 [0.659, 0.725] | 0.789 [0.770, 0.807] | 0.772 [0.748, 0.793] |
+| | RF | 0.807 [0.784, 0.828] | 0.788 [0.763, 0.812] | 0.670 [0.634, 0.703] | 0.797 [0.780, 0.813] | 0.787 [0.764, 0.808] |
+| MR (667) | KNN | 0.632 [0.591, 0.670] | 0.520 [0.482, 0.558] | 0.846 [0.825, 0.864] | 0.571 [0.537, 0.604] | 0.761 [0.736, 0.783] |
+| | SVM | 0.614 [0.579, 0.649] | 0.670 [0.635, 0.704] | 0.785 [0.763, 0.808] | 0.641 [0.611, 0.669] | 0.778 [0.754, 0.800] |
+| | RF | 0.640 [0.605, 0.677] | 0.651 [0.613, 0.684] | 0.814 [0.792, 0.837] | 0.645 [0.616, 0.674] | 0.796 [0.775, 0.817] |
+| BR (51) | KNN | 0.686 [0.531, 0.839] | 0.471 [0.333, 0.614] | 0.994 [0.991, 0.997] | 0.558 [0.424, 0.680] | 0.970 [0.940, 0.992] |
+| | SVM | 0.615 [0.492, 0.733] | 0.784 [0.672, 0.891] | 0.987 [0.982, 0.992] | 0.690 [0.587, 0.781] | 0.992 [0.988, 0.996] |
+| | RF | 0.657 [0.544, 0.760] | 0.902 [0.811, 0.978] | 0.988 [0.982, 0.992] | 0.760 [0.667, 0.838] | 0.995 [0.992, 0.997] |
+
+**Matrices de confusión** (filas = referencia, columnas = estimación, en orden AR, MR, BR):
+
+| Modelo | Matriz de confusión |
+|---|---|
+| KNN | [[1056, 193, 9], [318, 347, 2], [18, 9, 24]] |
+| SVM | [[963, 276, 19], [214, 447, 6], [6, 5, 40]] |
+| RF | [[991, 244, 23], [232, 434, 1], [5, 0, 46]] |
+
+**Interpretación (exploratoria)**
+- **Caída del desempeño:** sin glucemia ni HbA1c, el F1 macro baja de 0.82–1.00 a 0.64–0.73. El problema deja de ser la reproducción de una regla.
+- **AR frente a MR es lo difícil:** el AUC queda en ~0.76–0.80 y hay ~20 % de confusión cruzada. La insulina, los lípidos y la edad aportan información moderada sobre el estado glucémico, pero no lo sustituyen.
+- **BR sigue siendo separable:** su AUC es ≥ 0.97, porque se define en gran parte por lípidos e insulina normales, que sí están disponibles.
+- **Calibración:** el error de calibración esperado es de 0.04 a 0.07 en AR y MR.
+- **Alcance de la conclusión:** confirma que el desempeño casi perfecto del análisis principal depende de que glucemia y HbA1c definan la etiqueta. No es evidencia de capacidad predictiva clínica.

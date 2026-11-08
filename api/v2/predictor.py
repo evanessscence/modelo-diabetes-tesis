@@ -58,6 +58,8 @@ class PredictorV2:
         else:
             expected = None
         metadata = json.loads(_inside(root, metadata_path).read_text(encoding="utf-8"))
+        if metadata.get("apto_para_api") is False:
+            raise ModelLoadErrorV2("Modelo exploratorio; no apto para la API")
         content = _inside(root, metadata["modelo"]).read_bytes()
         digest = hashlib.sha256(content).hexdigest()
         if digest != metadata["sha256_modelo"] or (expected and digest != expected):

@@ -3,7 +3,7 @@
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.pipeline import Pipeline
 
-from src.preprocessing import build_preprocessor_v2
+from src.preprocessing import V2_NUMERIC_PREDICTORS, build_preprocessor_v2
 from src.training_v2 import train_candidate
 
 PARAM_GRID = {
@@ -14,11 +14,11 @@ PARAM_GRID = {
 IMBALANCE_NOTE = "class_weight='balanced_subsample' en RandomForestClassifier."
 
 
-def build_pipeline() -> Pipeline:
+def build_pipeline(numeric_columns: tuple[str, ...] = V2_NUMERIC_PREDICTORS) -> Pipeline:
     """Sin estandarización: los árboles no dependen de la escala."""
     forest = RandomForestClassifier(n_estimators=300, class_weight="balanced_subsample",
                                     random_state=42, n_jobs=1)
-    return Pipeline([("preprocessor", build_preprocessor_v2(scale=False)),
+    return Pipeline([("preprocessor", build_preprocessor_v2(scale=False, numeric_columns=numeric_columns)),
                      ("classifier", forest)])
 
 

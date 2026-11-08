@@ -97,17 +97,20 @@ def select_predictors_v2(data: pd.DataFrame) -> pd.DataFrame:
     return predictors
 
 
-def build_preprocessor_v2(scale: bool = True) -> ColumnTransformer:
+def build_preprocessor_v2(
+    scale: bool = True, numeric_columns: tuple[str, ...] = V2_NUMERIC_PREDICTORS
+) -> ColumnTransformer:
     """Construye, sin ajustar, el preprocesamiento v2 (sin imputadores).
 
     ``scale=False`` deja pasar los valores numéricos sin estandarizar
-    (Random Forest no depende de la escala).
+    (Random Forest no depende de la escala). ``numeric_columns`` permite el
+    análisis complementario con un subconjunto de variables.
     """
 
     numeric = StandardScaler() if scale else "passthrough"
     return ColumnTransformer(
         transformers=[
-            ("numeric", numeric, list(V2_NUMERIC_PREDICTORS)),
+            ("numeric", numeric, list(numeric_columns)),
             ("categorical", OneHotEncoder(handle_unknown="error", sparse_output=False), ["sexo"]),
         ],
         remainder="drop",

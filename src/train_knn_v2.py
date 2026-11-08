@@ -7,7 +7,7 @@ aplica remuestreo: el desbalance no se maneja en este algoritmo.
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
 
-from src.preprocessing import build_preprocessor_v2
+from src.preprocessing import V2_NUMERIC_PREDICTORS, build_preprocessor_v2
 from src.training_v2 import train_candidate
 
 PARAM_GRID = {
@@ -18,9 +18,9 @@ PARAM_GRID = {
 IMBALANCE_NOTE = "No maneja el desbalance: KNN no admite pesos de clase y no se aplicó remuestreo."
 
 
-def build_pipeline() -> Pipeline:
+def build_pipeline(numeric_columns: tuple[str, ...] = V2_NUMERIC_PREDICTORS) -> Pipeline:
     """Estandarización obligatoria: KNN depende de distancias."""
-    return Pipeline([("preprocessor", build_preprocessor_v2(scale=True)),
+    return Pipeline([("preprocessor", build_preprocessor_v2(scale=True, numeric_columns=numeric_columns)),
                      ("classifier", KNeighborsClassifier())])
 
 
