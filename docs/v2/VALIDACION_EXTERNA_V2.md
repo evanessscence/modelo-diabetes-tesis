@@ -9,7 +9,7 @@
 
 **Datos:**
 - **Fuente:** 144 pacientes de Clínica Sonoimagen (Nueva Segovia), con la clasificación de la especialista: 126 AR, 12 MR y 6 BR.
-- **Archivo de origen:** `~/Desktop/claude code practice/DATASET PACIENTES CLASIFICADOS.xlsx`.
+- **Archivo de origen:** `~/Desktop/claude code practice/DATASET PACIENTES CLASIFICADOS.xlsx`. El equipo lo confirmó como **archivo oficial** de Clínica Sonoimagen.
 - **Copia para el análisis:** `data/private/sonoimagen_144.csv`.
 - **Privacidad:** el archivo y los resultados con valores individuales (`results/v2/validacion_externa/privado/`) están en `.gitignore` y **no se versionan**.
 - **Intervalos:** IC 95 % de **Wilson**, adecuados para muestras pequeñas y proporciones cercanas a 0 o 1.
@@ -84,7 +84,7 @@ Si se intercambian HDL y LDL en todos los pacientes, la concordancia de la regla
 
 ## 5. Limitaciones
 
-1. **Falta de insulina en ayunas:** falta en **99 de 144** pacientes del archivo (98 de los 142 analizados). Es la principal causa de que solo se pudieran estimar 33. Si el laboratorio de la UAM no la solicita de rutina, la mayoría de los pacientes quedará sin estimación, porque la API exige las 9 variables.
+1. **Falta de insulina en ayunas:** falta en **99 de 144** pacientes del archivo (98 de los 142 analizados). Es la principal causa de que solo se pudieran estimar 33. La insulina se mantiene obligatoria (`DECISIONES_V2.md`, sección 8): sin ella, Laravel mostrará «Estimación no disponible» con la lista de exámenes faltantes. **Se recomienda incluir la insulina en ayunas en el panel de tamizaje.** Un modelo sin insulina queda como trabajo futuro.
 2. **HDL > LDL en 48 de 89 pacientes** con ambos valores (archivo completo). Es poco habitual en adultos y no se explica por un intercambio total de columnas (sección 4). Podría haber errores de registro en parte de las filas; debe verificarse con la fuente.
 3. **Pocos pacientes y muy desbalanceados:** son 33, con solo 4 BR, y los intervalos son amplios. Por ejemplo, la sensibilidad BR va de 0.30 a 0.95. Los resultados son descriptivos.
 4. **Sesgo de selección:** los pacientes estimables son los que tenían insulina y perfil lipídico completo, y pueden no representar a los 144.

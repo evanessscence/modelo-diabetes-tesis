@@ -91,3 +91,23 @@ Los límites **no son criterios clínicos**. Solo rechazan datos imposibles o ma
 En NHANES el piso solo se activa por PTOG, porque el modelo coincide con la regla en las nueve variables para esos datos. Las activaciones por umbral aparecen en valores de borde (casos de límite de las pruebas de punta a punta).
 
 **Consecuencia sobre el modelo:** el piso garantiza que `categoria_final` nunca quede por debajo del criterio clínico. Donde el modelo es más conservador que la regla, la estimación queda por encima de ella; en los casos de límite ocurre con glucemia 99.9, HbA1c 5.59 y triglicéridos 150.
+
+## 8. Insulina en ayunas: se mantiene obligatoria
+
+**Decisión del equipo:** las 9 variables siguen siendo obligatorias, incluida la insulina en ayunas. El modelo se entrenó con ellas y no se imputan valores (ver el hallazgo de v1 en `RESULTADOS_V2.md`, sección 1).
+
+**Comportamiento en la integración con Laravel:**
+- Si falta cualquiera de las 9 obligatorias, el sistema **no llama a la API**. Muestra «Estimación no disponible» junto con la **lista de exámenes faltantes**, por ejemplo "Falta: insulina en ayunas, colesterol HDL".
+- No se genera ninguna categoría por defecto; en particular, nunca se muestra riesgo bajo por falta de datos.
+- Corresponde a RF-02, RN-01 y RN-06 de la tesis.
+- La API, por su parte, responde 422 e identifica el campo si recibe una solicitud incompleta.
+
+**Limitación y recomendación:**
+- En la validación externa, la insulina faltó en 99 de 144 pacientes de Clínica Sonoimagen, y por eso solo se pudieron estimar 33.
+- Si el laboratorio de la UAM no solicita insulina en ayunas de rutina, la mayoría de los pacientes quedará sin estimación.
+- **Recomendación:** incluir la **insulina en ayunas en el panel de tamizaje** junto con glucemia, HbA1c y perfil lipídico.
+
+**Trabajo futuro:**
+- Entrenar y validar un **modelo sin insulina**, con 8 variables y su propia etiqueta. Los criterios MR sin insulina deben definirse metodológicamente.
+- Evaluarlo con la misma metodología (partición, CV, prueba única, piso de seguridad) antes de ofrecerlo como alternativa cuando falte la insulina.
+- No se implementa en esta versión.

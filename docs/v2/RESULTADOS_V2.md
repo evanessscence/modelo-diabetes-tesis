@@ -123,20 +123,31 @@ La regla en sí es exacta: aplicada a `etiqueta_modelo`, reproduce `etiqueta_con
 - **SVM:** queda en un punto intermedio. El kernel RBF aproxima mal fronteras con forma de escalón.
 - **KNN:** es el más débil, sobre todo en BR, porque no maneja el desbalance.
 - **Calibración:** las probabilidades del Random Forest son casi 0/1. Su calibración "perfecta" refleja el carácter determinista de la etiqueta.
-- **Selección:** ningún modelo se declara definitivo. `configs/v2/api_model.json` fija Random Forest solo como candidato provisional para las pruebas de integración. Se eligió antes de ver la prueba, por tener el mayor F1 macro en la CV.
+- **Selección:** el equipo seleccionó Random Forest (`DECISIONES_V2.md`, sección 4). Se fijó en `configs/v2/api_model.json` antes de ver la prueba, por tener el mayor F1 macro en la CV. SVM queda como alternativa documentada.
 
 ## 5. API v2
 
-Contrato completo en `docs/v2/API_CONTRACT_V2.md`. Pruebas en `tests/test_api_v2.py` y `tests/test_data_loader_v2.py`.
+- **Contrato:** `docs/v2/API_CONTRACT_V2.md`.
+- **Decisiones y piso de seguridad clínico:** `docs/v2/DECISIONES_V2.md`.
+- **Pruebas automáticas:** `tests/test_api_v2.py`, `tests/test_safety_floor_v2.py` y `tests/test_data_loader_v2.py`.
+- **Pruebas de punta a punta:** `docs/v2/PRUEBAS_E2E_V2.md`.
+- **Validación externa:** `docs/v2/VALIDACION_EXTERNA_V2.md` (resumen en la sección 11).
 
-## 6. Pendiente de validar con la especialista
+## 6. Decisiones (antes pendientes con la especialista)
 
-1. **Umbral LDL > 70 para MR.** Es el que más pesa en la escasez de BR (2.6 %). ALAD (2019) usa < 100 y MINSA usa > 130.
-2. **HbA1c ≥ 5.6 % para AR,** frente al 5.7 % de la ADA (2026).
-3. **Rangos provisionales de aceptación de la API.**
-4. **Criterios de selección definitiva del modelo.** En particular, la meta de sensibilidad por clase y la tolerancia de calibración.
-5. **Significado de AR por PTOG ≥ 140 cuando el modelo estima BR.** La API lo eleva a AR; hay que confirmar con ella cómo presentarlo en el reporte.
-6. **Población de NHANES.** Todos los registros v2 vienen de la submuestra en ayunas, con TG < 400 y edad truncada en 80. La API advierte si un valor sale de esos rangos.
+No hubo reunión con la especialista. El equipo cerró las decisiones con fundamento en ADA 2026 y en los criterios de la especialista; ver `DECISIONES_V2.md`.
+
+| Tema | Decisión |
+|---|---|
+| Umbrales | Se mantienen (LDL > 70, HbA1c ≥ 5.6, etc.). |
+| Interpretación B y PTOG ≥ 140 → AR | Se mantienen. |
+| Presentación | `categoria_final` con su motivo; `categoria_modelo` como dato secundario. |
+| Límites de la API | Límites técnicos de plausibilidad. |
+| Modelo | Random Forest, con el piso de seguridad clínico. |
+| Insulina | Obligatoria. |
+| Autenticación | Fuera del alcance. |
+
+Sigue como limitación: la población de NHANES es la submuestra en ayunas, con TG < 400 y edad truncada en 80. La API advierte si un valor sale de esos rangos.
 
 ## 7. Reproducción
 
@@ -237,3 +248,31 @@ Las cinco verificaciones dieron verdadero en los tres modelos. Si alguna fallara
 - **KNN** subestima en scores bajos y sobreestima en altos para AR y MR.
 - **Random Forest** concentra sus scores en 0 o 1, de modo que su calibración "perfecta" refleja la etiqueta determinista.
 - **BR sigue siendo exploratoria:** los intervalos intermedios tienen menos de 30 observaciones.
+
+## 11. Validación externa con Clínica Sonoimagen (resumen)
+
+Detalle completo en `docs/v2/VALIDACION_EXTERNA_V2.md`.
+
+- **Archivo:** se usó el oficial de la clínica, con 144 pacientes (126 AR, 12 MR y 6 BR).
+- **Exclusiones:** 2 pacientes por valores imposibles o no numéricos, sin corregir datos.
+- **Pacientes estimables:** de los 142 restantes, 33 tienen las 9 obligatorias (22 AR, 7 MR y 4 BR) y 109 no se pudieron estimar, sobre todo por falta de insulina.
+
+**Dos concordancias con la clasificación de la especialista** (IC 95 % de Wilson, n = 33):
+
+| Salida de la API | Concordancia | IC 95 % | Sensibilidad AR | Sensibilidad MR | Sensibilidad BR |
+|---|---|---|---|---|---|
+| `categoria_final` (con piso de seguridad) | **32/33 = 0.970** | [0.847, 0.995] | 22/22 [0.851, 1.000] | 7/7 [0.646, 1.000] | 3/4 [0.301, 0.954] |
+| `categoria_modelo` (solo el modelo) | **29/33 = 0.879** | [0.727, 0.952] | 19/22 [0.667, 0.953] | 7/7 [0.646, 1.000] | 3/4 [0.301, 0.954] |
+
+**Por qué difieren.** La diferencia (3 pacientes) se debe por completo a un criterio que el modelo no ve: la **PTOG**.
+- Los 3 pacientes tienen PTOG 2 h ≥ 140 mg/dL y la especialista los clasificó AR.
+- Con las 9 variables (sin PTOG), el modelo los estima MR. Es lo correcto según su objetivo de entrenamiento: `etiqueta_modelo` no incluye PTOG.
+- El piso de seguridad aplica la regla `ptog_mayor_140` y los eleva a AR.
+- En los otros 30 pacientes, el modelo coincide con la regla y el piso no interviene.
+- La única discordancia que queda con piso (un hombre con HDL entre 40 y 50: la regla da MR y la especialista, BR) es una diferencia de criterio, compartida por la regla y el modelo, no un error del modelo.
+
+**Limitaciones:**
+- Hay pocos pacientes (33, con 4 BR) y los intervalos son amplios.
+- La insulina falta en 99 de 144 pacientes.
+- HDL > LDL en 48 de 89 pacientes, sin explicación.
+- Ver `DECISIONES_V2.md` (sección 8) para la recomendación sobre insulina y el trabajo futuro.
