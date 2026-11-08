@@ -1,0 +1,36 @@
+{
+  "fecha": "2026-11-08T01:27:30+00:00",
+  "servidor": "uvicorn api.v2.main:app, 1 worker, 127.0.0.1",
+  "casos": 60,
+  "aprobados": 50,
+  "fallidos": 10,
+  "fallidos_por_grupo": {
+    "límite (resolución del laboratorio)": 3,
+    "límite exacto": 7
+  },
+  "paridad": {
+    "registros": 50,
+    "categorias_iguales": 50,
+    "diferencia_maxima_score": 0.0
+  },
+  "rendimiento": {
+    "1_clientes": {
+      "solicitudes": 100,
+      "mediana_s": 0.011429791484260932,
+      "p95_s": 0.012540453841211274,
+      "maximo_s": 0.01372983300825581,
+      "tasa_errores": 0.0,
+      "duracion_total_s": 1.1598094580112956,
+      "solicitudes_por_s": 86.22105925180865
+    },
+    "5_clientes": {
+      "solicitudes": 100,
+      "mediana_s": 0.07137402048101649,
+      "p95_s": 0.08987045238609426,
+      "maximo_s": 0.12153399997623637,
+      "tasa_errores": 0.0,
+      "duracion_total_s": 1.4422632500063628,
+      "solicitudes_por_s": 69.33546978996992
+    }
+  }
+}
