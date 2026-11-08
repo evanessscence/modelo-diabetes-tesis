@@ -1,0 +1,54 @@
+{
+  "version_modelo": "v2-knn",
+  "algoritmo": "KNeighborsClassifier",
+  "modelo": "models/candidates/v2/knn_v2.joblib",
+  "sha256_modelo": "2068dc84aab41bebb96401e3861fcef99d4ec306f1c8abca9fb322aab75e0545",
+  "variables": [
+    "edad_anios",
+    "sexo",
+    "glucemia_ayuno_mg_dl",
+    "hba1c_porcentaje",
+    "insulina_ayuno_uU_ml",
+    "colesterol_total_mg_dl",
+    "hdl_mg_dl",
+    "ldl_mg_dl",
+    "trigliceridos_mg_dl"
+  ],
+  "objetivo": "etiqueta_modelo",
+  "clases": [
+    "AR",
+    "BR",
+    "MR"
+  ],
+  "mejores_parametros": {
+    "classifier__n_neighbors": 11,
+    "classifier__p": 1,
+    "classifier__weights": "distance"
+  },
+  "cv": {
+    "pliegues": 5,
+    "semilla": 42,
+    "f1_macro_media": 0.7932519343362225,
+    "f1_macro_desviacion": 0.02244304115987035,
+    "exactitud_balanceada_media": 0.7636004043457842
+  },
+  "manejo_desbalance": "No maneja el desbalance: KNN no admite pesos de clase y no se aplicó remuestreo.",
+  "n_entrenamiento": 7900,
+  "conteo_entrenamiento": {
+    "AR": 5032,
+    "MR": 2664,
+    "BR": 204
+  },
+  "sha256_conjunto": "a0f5a7be4b502ec4fa9731c45832ed3e4008ffd2d2531b22314e781b6a445400",
+  "sha256_particion": "04181d3703ec385f81b6a35ac0bfe9cd8f335cce741159ac61adec992de3bee9",
+  "fecha_entrenamiento": "2026-11-08T00:13:27+00:00",
+  "versiones": {
+    "python": "3.11.18",
+    "scikit-learn": "1.9.1",
+    "pandas": "3.1.0",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "joblib": "1.6.0"
+  },
+  "evaluado_en_prueba": false
+}

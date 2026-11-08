@@ -1,0 +1,51 @@
+{
+  "solo_validacion_cruzada": true,
+  "prueba_reevaluada": false,
+  "artefacto_reemplazado": false,
+  "rejilla": {
+    "C": [
+      "0.1",
+      "1",
+      "10",
+      "100",
+      "1000.0",
+      "10000.0",
+      "100000.0"
+    ],
+    "gamma": [
+      "scale",
+      "0.01",
+      "0.1",
+      "0.3",
+      "1.0"
+    ]
+  },
+  "mejor": {
+    "C": 100000.0,
+    "gamma": "0.01",
+    "f1_macro_media": 0.9216298387411843,
+    "f1_macro_de": 0.013341757534848701
+  },
+  "artefacto_evaluado": {
+    "parametros": {
+      "classifier__estimator__C": 10000,
+      "classifier__estimator__gamma": 0.1
+    },
+    "f1_macro_cv": 0.9058966891253393,
+    "f1_macro_de": 0.01791338334103865
+  },
+  "mejora_f1_macro_cv": 0.015733149615845043,
+  "C_en_borde": true,
+  "gamma_en_borde": true,
+  "mejora_marginal": false,
+  "criterio_marginal": "mejora absoluta menor o igual a una desviación estándar entre pliegues",
+  "fecha": "2026-11-08T00:34:28+00:00",
+  "versiones": {
+    "python": "3.11.18",
+    "scikit-learn": "1.9.1",
+    "pandas": "3.1.0",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "joblib": "1.6.0"
+  }
+}

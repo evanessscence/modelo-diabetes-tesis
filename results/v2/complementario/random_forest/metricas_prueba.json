@@ -1,0 +1,183 @@
+{
+  "analisis": "complementario_4.8.3_sin_glucemia_ni_hba1c",
+  "analisis_exploratorio": true,
+  "apto_para_api": false,
+  "variables": [
+    "edad_anios",
+    "sexo",
+    "insulina_ayuno_uU_ml",
+    "colesterol_total_mg_dl",
+    "hdl_mg_dl",
+    "ldl_mg_dl",
+    "trigliceridos_mg_dl"
+  ],
+  "mejores_parametros": {
+    "classifier__max_depth": 16,
+    "classifier__max_features": "sqrt",
+    "classifier__min_samples_leaf": 3
+  },
+  "manejo_desbalance": "class_weight='balanced_subsample' en RandomForestClassifier.",
+  "cv_entrenamiento": {
+    "pliegues": 5,
+    "semilla": 42,
+    "f1_macro_media": 0.7142275032143341,
+    "f1_macro_desviacion": 0.013878083416406423,
+    "exactitud_balanceada_media": 0.7672168207768103
+  },
+  "prueba_etiqueta_modelo": {
+    "clases": [
+      "AR",
+      "MR",
+      "BR"
+    ],
+    "n_observaciones": 1976,
+    "matriz_confusion": [
+      [
+        991,
+        244,
+        23
+      ],
+      [
+        232,
+        434,
+        1
+      ],
+      [
+        5,
+        0,
+        46
+      ]
+    ],
+    "exactitud": 0.7444331983805668,
+    "por_clase": {
+      "AR": {
+        "soporte": 1258,
+        "precision": 0.8070032573289903,
+        "sensibilidad": 0.787758346581876,
+        "especificidad": 0.66991643454039,
+        "f1": 0.7972646822204345,
+        "roc_auc_ovr": 0.7868671145338357
+      },
+      "MR": {
+        "soporte": 667,
+        "precision": 0.640117994100295,
+        "sensibilidad": 0.6506746626686657,
+        "especificidad": 0.813598166539343,
+        "f1": 0.6453531598513012,
+        "roc_auc_ovr": 0.796349342517435
+      },
+      "BR": {
+        "soporte": 51,
+        "precision": 0.6571428571428571,
+        "sensibilidad": 0.9019607843137255,
+        "especificidad": 0.9875324675324675,
+        "f1": 0.7603305785123967,
+        "roc_auc_ovr": 0.9951718869365929
+      }
+    },
+    "promedio_macro": {
+      "precision": 0.7014213695240475,
+      "sensibilidad": 0.7801312645214225,
+      "especificidad": 0.8236823562040669,
+      "f1": 0.7343161401947108,
+      "roc_auc_ovr": 0.8594627813292878
+    },
+    "promedio_ponderado": {
+      "precision": 0.7468031809205731,
+      "sensibilidad": 0.7444331983805668,
+      "especificidad": 0.7266138702316337,
+      "f1": 0.7450335968412231
+    },
+    "brier_multiclase": 0.3605665068760127
+  },
+  "intervalos_bootstrap_95": {
+    "metodo": "bootstrap percentil, remuestreo de observaciones con reemplazo",
+    "replicas_solicitadas": 1000,
+    "replicas_omitidas_por_clase_ausente": 0,
+    "semilla": 42,
+    "nivel_confianza": 0.95,
+    "intervalos": {
+      "AR.precision": [
+        0.7840222020664089,
+        0.8281926816909976
+      ],
+      "AR.sensibilidad": [
+        0.7634274908254932,
+        0.812202753115412
+      ],
+      "AR.especificidad": [
+        0.6335091271760155,
+        0.7027827212174953
+      ],
+      "AR.f1": [
+        0.7798884295131635,
+        0.8133488372093023
+      ],
+      "AR.roc_auc_ovr": [
+        0.7644338891910746,
+        0.8076327993498534
+      ],
+      "MR.precision": [
+        0.6047760836210203,
+        0.6772681698443828
+      ],
+      "MR.sensibilidad": [
+        0.6130399719495091,
+        0.684222728382006
+      ],
+      "MR.especificidad": [
+        0.7919555667394569,
+        0.8366010161334995
+      ],
+      "MR.f1": [
+        0.6158416889202398,
+        0.6737330703463326
+      ],
+      "MR.roc_auc_ovr": [
+        0.7747870090440231,
+        0.8169702613734839
+      ],
+      "BR.precision": [
+        0.5441176470588235,
+        0.7600298507462686
+      ],
+      "BR.sensibilidad": [
+        0.8113207547169812,
+        0.9777777777777777
+      ],
+      "BR.especificidad": [
+        0.9823096329778009,
+        0.9921712920762804
+      ],
+      "BR.f1": [
+        0.6666666666666666,
+        0.8382471537001898
+      ],
+      "BR.roc_auc_ovr": [
+        0.992410266622209,
+        0.9973951160629176
+      ],
+      "macro.f1": [
+        0.6987161143880014,
+        0.7639387092148442
+      ],
+      "macro.roc_auc_ovr": [
+        0.8449455924679599,
+        0.8729900519179769
+      ],
+      "exactitud": [
+        0.7252024291497976,
+        0.763663967611336
+      ],
+      "brier_multiclase": [
+        0.3435150315987438,
+        0.37801365695667954
+      ]
+    }
+  },
+  "error_calibracion_esperado": {
+    "AR": 0.06502840453423045,
+    "BR": 0.006470371601845336,
+    "MR": 0.05358921932660378
+  }
+}

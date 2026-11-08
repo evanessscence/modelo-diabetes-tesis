@@ -1,0 +1,434 @@
+{
+  "fecha": "2026-11-08T01:59:00+00:00",
+  "fuente": "Clínica Sonoimagen, 144 pacientes (archivo privado, no versionado)",
+  "pacientes_en_archivo": 144,
+  "clasificacion_especialista_archivo": {
+    "AR": 126,
+    "MR": 12,
+    "BR": 6
+  },
+  "excluidos_por_valor_imposible_o_no_numerico": {
+    "n": 2,
+    "motivos": {
+      "ldl_mg_dl no numérico": 1,
+      "hba1c_porcentaje fuera del límite técnico [2.5, 20]": 1
+    },
+    "clasificacion_especialista": {
+      "AR": 2
+    },
+    "nota": "Se excluyen sin corregir el valor; los identificadores están solo en la carpeta privada."
+  },
+  "pacientes_analizados": 142,
+  "clasificacion_especialista_analizados": {
+    "AR": 124,
+    "MR": 12,
+    "BR": 6
+  },
+  "disponibilidad_por_variable": {
+    "edad_anios": {
+      "presentes": 144,
+      "no_numericos": 0,
+      "fuera_del_limite_tecnico": 0
+    },
+    "glucemia_ayuno_mg_dl": {
+      "presentes": 144,
+      "no_numericos": 0,
+      "fuera_del_limite_tecnico": 0
+    },
+    "hba1c_porcentaje": {
+      "presentes": 140,
+      "no_numericos": 0,
+      "fuera_del_limite_tecnico": 1
+    },
+    "ptog_2h_mg_dl": {
+      "presentes": 32,
+      "no_numericos": 0,
+      "fuera_del_limite_tecnico": 0
+    },
+    "insulina_ayuno_uU_ml": {
+      "presentes": 45,
+      "no_numericos": 0,
+      "fuera_del_limite_tecnico": 0
+    },
+    "colesterol_total_mg_dl": {
+      "presentes": 137,
+      "no_numericos": 0,
+      "fuera_del_limite_tecnico": 0
+    },
+    "ldl_mg_dl": {
+      "presentes": 105,
+      "no_numericos": 1,
+      "fuera_del_limite_tecnico": 0
+    },
+    "hdl_mg_dl": {
+      "presentes": 105,
+      "no_numericos": 0,
+      "fuera_del_limite_tecnico": 0
+    },
+    "trigliceridos_mg_dl": {
+      "presentes": 139,
+      "no_numericos": 0,
+      "fuera_del_limite_tecnico": 0
+    },
+    "glucosa_azar_mg_dl": {
+      "presentes": 28,
+      "no_numericos": 0
+    }
+  },
+  "cumplen_9_obligatorias": 33,
+  "no_estimables_por_variables_faltantes": 109,
+  "pacientes_sin_cada_obligatoria": {
+    "hba1c_porcentaje": 4,
+    "insulina_ayuno_uU_ml": 98,
+    "colesterol_total_mg_dl": 7,
+    "hdl_mg_dl": 38,
+    "ldl_mg_dl": 38,
+    "trigliceridos_mg_dl": 5
+  },
+  "combinaciones_de_obligatorias_faltantes": {
+    "insulina_ayuno_uU_ml": 54,
+    "insulina_ayuno_uU_ml + hdl_mg_dl + ldl_mg_dl": 13,
+    "insulina_ayuno_uU_ml + hdl_mg_dl": 12,
+    "insulina_ayuno_uU_ml + ldl_mg_dl": 10,
+    "ldl_mg_dl": 4,
+    "insulina_ayuno_uU_ml + colesterol_total_mg_dl + hdl_mg_dl + ldl_mg_dl + trigliceridos_mg_dl": 3,
+    "hba1c_porcentaje + insulina_ayuno_uU_ml + hdl_mg_dl + ldl_mg_dl": 2,
+    "hdl_mg_dl": 2,
+    "hdl_mg_dl + ldl_mg_dl": 2,
+    "colesterol_total_mg_dl + hdl_mg_dl + ldl_mg_dl + trigliceridos_mg_dl": 1,
+    "insulina_ayuno_uU_ml + colesterol_total_mg_dl + hdl_mg_dl + ldl_mg_dl": 1,
+    "insulina_ayuno_uU_ml + colesterol_total_mg_dl": 1,
+    "colesterol_total_mg_dl + hdl_mg_dl + ldl_mg_dl": 1,
+    "hba1c_porcentaje": 1,
+    "insulina_ayuno_uU_ml + hdl_mg_dl + trigliceridos_mg_dl": 1,
+    "hba1c_porcentaje + insulina_ayuno_uU_ml + ldl_mg_dl": 1
+  },
+  "enviados_a_la_api": 33,
+  "rechazados_por_la_api": {
+    "n": 0,
+    "motivo": {}
+  },
+  "estimados": 33,
+  "clasificacion_especialista_estimados": {
+    "AR": 22,
+    "MR": 7,
+    "BR": 4
+  },
+  "api_categoria_final_vs_especialista": {
+    "filas_especialista_columnas_estimada": [
+      "AR",
+      "MR",
+      "BR"
+    ],
+    "matriz": [
+      [
+        22,
+        0,
+        0
+      ],
+      [
+        0,
+        7,
+        0
+      ],
+      [
+        0,
+        1,
+        3
+      ]
+    ],
+    "concordancia": 0.9696969696969697,
+    "concordancia_IC95_wilson": [
+      0.8468,
+      0.9946
+    ],
+    "n": 33,
+    "por_clase": {
+      "AR": {
+        "n": 22,
+        "aciertos": 22,
+        "sensibilidad": 1.0,
+        "sensibilidad_IC95_wilson": [
+          0.8513,
+          1.0
+        ]
+      },
+      "MR": {
+        "n": 7,
+        "aciertos": 7,
+        "sensibilidad": 1.0,
+        "sensibilidad_IC95_wilson": [
+          0.6457,
+          1.0
+        ]
+      },
+      "BR": {
+        "n": 4,
+        "aciertos": 3,
+        "sensibilidad": 0.75,
+        "sensibilidad_IC95_wilson": [
+          0.3006,
+          0.9544
+        ]
+      }
+    }
+  },
+  "regla_v2_vs_especialista": {
+    "filas_especialista_columnas_estimada": [
+      "AR",
+      "MR",
+      "BR"
+    ],
+    "matriz": [
+      [
+        22,
+        0,
+        0
+      ],
+      [
+        0,
+        7,
+        0
+      ],
+      [
+        0,
+        1,
+        3
+      ]
+    ],
+    "concordancia": 0.9696969696969697,
+    "concordancia_IC95_wilson": [
+      0.8468,
+      0.9946
+    ],
+    "n": 33,
+    "por_clase": {
+      "AR": {
+        "n": 22,
+        "aciertos": 22,
+        "sensibilidad": 1.0,
+        "sensibilidad_IC95_wilson": [
+          0.8513,
+          1.0
+        ]
+      },
+      "MR": {
+        "n": 7,
+        "aciertos": 7,
+        "sensibilidad": 1.0,
+        "sensibilidad_IC95_wilson": [
+          0.6457,
+          1.0
+        ]
+      },
+      "BR": {
+        "n": 4,
+        "aciertos": 3,
+        "sensibilidad": 0.75,
+        "sensibilidad_IC95_wilson": [
+          0.3006,
+          0.9544
+        ]
+      }
+    }
+  },
+  "api_categoria_final_vs_regla_v2": {
+    "filas_especialista_columnas_estimada": [
+      "AR",
+      "MR",
+      "BR"
+    ],
+    "matriz": [
+      [
+        22,
+        0,
+        0
+      ],
+      [
+        0,
+        8,
+        0
+      ],
+      [
+        0,
+        0,
+        3
+      ]
+    ],
+    "concordancia": 1.0,
+    "concordancia_IC95_wilson": [
+      0.8957,
+      1.0
+    ],
+    "n": 33,
+    "por_clase": {
+      "AR": {
+        "n": 22,
+        "aciertos": 22,
+        "sensibilidad": 1.0,
+        "sensibilidad_IC95_wilson": [
+          0.8513,
+          1.0
+        ]
+      },
+      "MR": {
+        "n": 8,
+        "aciertos": 8,
+        "sensibilidad": 1.0,
+        "sensibilidad_IC95_wilson": [
+          0.6756,
+          1.0
+        ]
+      },
+      "BR": {
+        "n": 3,
+        "aciertos": 3,
+        "sensibilidad": 1.0,
+        "sensibilidad_IC95_wilson": [
+          0.4385,
+          1.0
+        ]
+      }
+    }
+  },
+  "sensibilidad_hdl_ldl_intercambiados_regla_vs_especialista": {
+    "filas_especialista_columnas_estimada": [
+      "AR",
+      "MR",
+      "BR"
+    ],
+    "matriz": [
+      [
+        22,
+        0,
+        0
+      ],
+      [
+        0,
+        7,
+        0
+      ],
+      [
+        0,
+        2,
+        2
+      ]
+    ],
+    "concordancia": 0.9393939393939394,
+    "concordancia_IC95_wilson": [
+      0.8039,
+      0.9832
+    ],
+    "n": 33,
+    "por_clase": {
+      "AR": {
+        "n": 22,
+        "aciertos": 22,
+        "sensibilidad": 1.0,
+        "sensibilidad_IC95_wilson": [
+          0.8513,
+          1.0
+        ]
+      },
+      "MR": {
+        "n": 7,
+        "aciertos": 7,
+        "sensibilidad": 1.0,
+        "sensibilidad_IC95_wilson": [
+          0.6457,
+          1.0
+        ]
+      },
+      "BR": {
+        "n": 4,
+        "aciertos": 2,
+        "sensibilidad": 0.5,
+        "sensibilidad_IC95_wilson": [
+          0.15,
+          0.85
+        ]
+      }
+    }
+  },
+  "piso_de_seguridad": {
+    "activado_eleva": 3,
+    "criterios": {
+      "ptog_mayor_140": 3
+    },
+    "transiciones": {
+      "MR->AR": 3
+    },
+    "modelo_mayor_que_regla": 0,
+    "modelo_igual_a_regla": 30
+  },
+  "api_categoria_modelo_vs_especialista": {
+    "filas_especialista_columnas_estimada": [
+      "AR",
+      "MR",
+      "BR"
+    ],
+    "matriz": [
+      [
+        19,
+        3,
+        0
+      ],
+      [
+        0,
+        7,
+        0
+      ],
+      [
+        0,
+        1,
+        3
+      ]
+    ],
+    "concordancia": 0.8787878787878788,
+    "concordancia_IC95_wilson": [
+      0.7267,
+      0.9518
+    ],
+    "n": 33,
+    "por_clase": {
+      "AR": {
+        "n": 22,
+        "aciertos": 19,
+        "sensibilidad": 0.8636363636363636,
+        "sensibilidad_IC95_wilson": [
+          0.6667,
+          0.9525
+        ]
+      },
+      "MR": {
+        "n": 7,
+        "aciertos": 7,
+        "sensibilidad": 1.0,
+        "sensibilidad_IC95_wilson": [
+          0.6457,
+          1.0
+        ]
+      },
+      "BR": {
+        "n": 4,
+        "aciertos": 3,
+        "sensibilidad": 0.75,
+        "sensibilidad_IC95_wilson": [
+          0.3006,
+          0.9544
+        ]
+      }
+    }
+  },
+  "con_advertencia_extrapolacion": 3,
+  "filas_con_hdl_mayor_que_ldl_archivo_completo": {
+    "n": 48,
+    "evaluables": 89
+  },
+  "sin_insulina_archivo_completo": 99,
+  "origen_discordancias": {
+    "concordante": 32,
+    "diferencia de criterio (la regla v2 tampoco coincide con la especialista)": 1
+  },
+  "nota": "Validación externa descriptiva con muestra pequeña y concentrada en AR; no se corrigió ningún dato del archivo."
+}

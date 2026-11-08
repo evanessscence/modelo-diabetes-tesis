@@ -2,6 +2,13 @@
 
 ## 1. Información general
 
+**Alcance vigente de la entrega:** API v2 conectada a interfaces de simulación
+de formularios del repositorio `evanessscence/interfaces-modelo-diabetes`.
+La integración con Laravel queda como trabajo futuro; las referencias a Laravel
+en este contexto describen esa arquitectura futura. El contrato vigente está en
+`docs/v2/API_CONTRACT_V2.md` y la preparación de la interfaz se documenta en
+`docs/v2/FRONTEND_SIMULACION_V2.md`.
+
 **Nombre del repositorio:** `modelo-diabetes-tesis`
 
 **Título de la investigación:** Desarrollo de un modelo de aprendizaje automático para la estimación del riesgo de diabetes mellitus tipo 2 en el sistema de gestión del Laboratorio Clínico de la Universidad Americana.

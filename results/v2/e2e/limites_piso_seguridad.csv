@@ -1,0 +1,33 @@
+campo;valor;grupo;modelo;regla;final;regla_aplicada;relacion
+glucemia_ayuno_mg_dl;99.9;límite exacto;AR;BR;AR;;por encima de la regla (modelo más conservador)
+glucemia_ayuno_mg_dl;100.0;límite exacto;AR;AR;AR;;coincide con la regla
+glucemia_ayuno_mg_dl;99.0;límite (resolución del laboratorio);BR;BR;BR;;coincide con la regla
+glucemia_ayuno_mg_dl;100.0;límite (resolución del laboratorio);AR;AR;AR;;coincide con la regla
+hba1c_porcentaje;5.59;límite exacto;AR;BR;AR;;por encima de la regla (modelo más conservador)
+hba1c_porcentaje;5.6;límite exacto;AR;AR;AR;;coincide con la regla
+hba1c_porcentaje;5.5;límite (resolución del laboratorio);BR;BR;BR;;coincide con la regla
+hba1c_porcentaje;5.6;límite (resolución del laboratorio);AR;AR;AR;;coincide con la regla
+insulina_ayuno_uU_ml;10.0;límite exacto;BR;BR;BR;;coincide con la regla
+insulina_ayuno_uU_ml;10.01;límite exacto;BR;MR;MR;insulina_mayor_10;coincide con la regla
+insulina_ayuno_uU_ml;10.0;límite (resolución del laboratorio);BR;BR;BR;;coincide con la regla
+insulina_ayuno_uU_ml;10.01;límite (resolución del laboratorio);BR;MR;MR;insulina_mayor_10;coincide con la regla
+colesterol_total_mg_dl;200.0;límite exacto;BR;BR;BR;;coincide con la regla
+colesterol_total_mg_dl;200.1;límite exacto;BR;MR;MR;colesterol_total_mayor_200;coincide con la regla
+colesterol_total_mg_dl;200.0;límite (resolución del laboratorio);BR;BR;BR;;coincide con la regla
+colesterol_total_mg_dl;201.0;límite (resolución del laboratorio);BR;MR;MR;colesterol_total_mayor_200;coincide con la regla
+hdl_mg_dl;50.0;límite exacto;BR;BR;BR;;coincide con la regla
+hdl_mg_dl;49.9;límite exacto;BR;MR;MR;hdl_menor_50;coincide con la regla
+hdl_mg_dl;50.0;límite (resolución del laboratorio);BR;BR;BR;;coincide con la regla
+hdl_mg_dl;49.0;límite (resolución del laboratorio);MR;MR;MR;;coincide con la regla
+ldl_mg_dl;70.0;límite exacto;BR;BR;BR;;coincide con la regla
+ldl_mg_dl;70.1;límite exacto;BR;MR;MR;ldl_mayor_70;coincide con la regla
+ldl_mg_dl;70.0;límite (resolución del laboratorio);BR;BR;BR;;coincide con la regla
+ldl_mg_dl;71.0;límite (resolución del laboratorio);MR;MR;MR;;coincide con la regla
+trigliceridos_mg_dl;150.0;límite exacto;MR;BR;MR;;por encima de la regla (modelo más conservador)
+trigliceridos_mg_dl;150.1;límite exacto;MR;MR;MR;;coincide con la regla
+trigliceridos_mg_dl;150.0;límite (resolución del laboratorio);MR;BR;MR;;por encima de la regla (modelo más conservador)
+trigliceridos_mg_dl;151.0;límite (resolución del laboratorio);MR;MR;MR;;coincide con la regla
+ptog_2h_mg_dl;139.9;límite exacto;BR;BR;BR;;coincide con la regla
+ptog_2h_mg_dl;140.0;límite exacto;BR;AR;AR;ptog_mayor_140;coincide con la regla
+ptog_2h_mg_dl;139.0;límite (resolución del laboratorio);BR;BR;BR;;coincide con la regla
+ptog_2h_mg_dl;140.0;límite (resolución del laboratorio);BR;AR;AR;ptog_mayor_140;coincide con la regla

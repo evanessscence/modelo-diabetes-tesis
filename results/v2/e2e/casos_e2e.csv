@@ -1,0 +1,61 @@
+codigo;grupo;descripcion;esperado;obtenido;resultado;nota
+E2E-00;salud;GET /api/v2/health con modelo cargado;200, listo, v2-random_forest;"{""listo"": true, ""version_modelo"": ""v2-random_forest"", ""estado"": ""listo""}";aprobado;
+E2E-01;válido;Ejemplo representativo AR;200, AR;200, AR;aprobado;
+E2E-02;válido;Ejemplo representativo MR;200, MR;200, MR;aprobado;
+E2E-03;válido;Ejemplo representativo BR;200, BR;200, BR;aprobado;
+E2E-04;válido;PTOG ausente;200, regla null, final = modelo;200, regla=None, final=BR;aprobado;
+E2E-05;válido;PTOG < 140 (120);200, sin regla, mismo score que sin PTOG;200, regla=None, final=BR;aprobado;
+E2E-06;válido;PTOG ≥ 140 (165) con paciente que el modelo estima BR;200, modelo BR, final AR, ptog_mayor_140;200, modelo=BR, final=AR, regla=ptog_mayor_140;aprobado;
+E2E-07;válido;Valor dentro del límite técnico y fuera del rango de entrenamiento (TG 600);200 con advertencia de extrapolación;200, advertencias=1;aprobado;
+E2E-10;error;JSON mal formado;400;400;aprobado;
+E2E-11;error;Obligatoria ausente (hba1c);422;422;aprobado;
+E2E-12;error;Obligatoria null (ldl);422;422;aprobado;
+E2E-13;error;Tipo incorrecto (glucemia como texto);422;422;aprobado;
+E2E-14;error;Tipo incorrecto (edad decimal);422;422;aprobado;
+E2E-15;error;Sexo inválido ('X');422;422;aprobado;
+E2E-16;error;Sexo en minúscula ('f');422;422;aprobado;
+E2E-17;error;Fuera del límite técnico (HbA1c 81);422;422;aprobado;
+E2E-18;error;Fuera del límite técnico (edad 15);422;422;aprobado;
+E2E-19;error;Campo desconocido ('nombre');422;422;aprobado;
+E2E-20;error;Campo desconocido ('glucosa_azar_mg_dl');422;422;aprobado;
+E2E-21;error;NaN en un campo numérico;422;422;aprobado;
+E2E-31;límite exacto;glucemia_ayuno_mg_dl = 99.9;200, final = máx(modelo, regla BR), nunca < regla;"200, final=AR (modelo=AR, regla_aplicada=None); por encima de la regla (modelo más conservador)";aprobado;valor con decimales entre dos valores medibles en NHANES
+E2E-32;límite exacto;glucemia_ayuno_mg_dl = 100.0;200, final = máx(modelo, regla AR), nunca < regla;"200, final=AR (modelo=AR, regla_aplicada=None); coincide con la regla";aprobado;valor con decimales entre dos valores medibles en NHANES
+E2E-33;límite (resolución del laboratorio);glucemia_ayuno_mg_dl = 99.0;200, final = máx(modelo, regla BR), nunca < regla;"200, final=BR (modelo=BR, regla_aplicada=None); coincide con la regla";aprobado;valores con la resolución con que NHANES reporta
+E2E-34;límite (resolución del laboratorio);glucemia_ayuno_mg_dl = 100.0;200, final = máx(modelo, regla AR), nunca < regla;"200, final=AR (modelo=AR, regla_aplicada=None); coincide con la regla";aprobado;valores con la resolución con que NHANES reporta
+E2E-35;límite exacto;hba1c_porcentaje = 5.59;200, final = máx(modelo, regla BR), nunca < regla;"200, final=AR (modelo=AR, regla_aplicada=None); por encima de la regla (modelo más conservador)";aprobado;valor con decimales entre dos valores medibles en NHANES
+E2E-36;límite exacto;hba1c_porcentaje = 5.6;200, final = máx(modelo, regla AR), nunca < regla;"200, final=AR (modelo=AR, regla_aplicada=None); coincide con la regla";aprobado;valor con decimales entre dos valores medibles en NHANES
+E2E-37;límite (resolución del laboratorio);hba1c_porcentaje = 5.5;200, final = máx(modelo, regla BR), nunca < regla;"200, final=BR (modelo=BR, regla_aplicada=None); coincide con la regla";aprobado;valores con la resolución con que NHANES reporta
+E2E-38;límite (resolución del laboratorio);hba1c_porcentaje = 5.6;200, final = máx(modelo, regla AR), nunca < regla;"200, final=AR (modelo=AR, regla_aplicada=None); coincide con la regla";aprobado;valores con la resolución con que NHANES reporta
+E2E-39;límite exacto;insulina_ayuno_uU_ml = 10.0;200, final = máx(modelo, regla BR), nunca < regla;"200, final=BR (modelo=BR, regla_aplicada=None); coincide con la regla";aprobado;valor con decimales entre dos valores medibles en NHANES
+E2E-40;límite exacto;insulina_ayuno_uU_ml = 10.01;200, final = máx(modelo, regla MR), nunca < regla;"200, final=MR (modelo=BR, regla_aplicada=insulina_mayor_10); coincide con la regla";aprobado;valor con decimales entre dos valores medibles en NHANES
+E2E-41;límite (resolución del laboratorio);insulina_ayuno_uU_ml = 10.0;200, final = máx(modelo, regla BR), nunca < regla;"200, final=BR (modelo=BR, regla_aplicada=None); coincide con la regla";aprobado;valores con la resolución con que NHANES reporta
+E2E-42;límite (resolución del laboratorio);insulina_ayuno_uU_ml = 10.01;200, final = máx(modelo, regla MR), nunca < regla;"200, final=MR (modelo=BR, regla_aplicada=insulina_mayor_10); coincide con la regla";aprobado;valores con la resolución con que NHANES reporta
+E2E-43;límite exacto;colesterol_total_mg_dl = 200.0;200, final = máx(modelo, regla BR), nunca < regla;"200, final=BR (modelo=BR, regla_aplicada=None); coincide con la regla";aprobado;valor con decimales entre dos valores medibles en NHANES
+E2E-44;límite exacto;colesterol_total_mg_dl = 200.1;200, final = máx(modelo, regla MR), nunca < regla;"200, final=MR (modelo=BR, regla_aplicada=colesterol_total_mayor_200); coincide con la regla";aprobado;valor con decimales entre dos valores medibles en NHANES
+E2E-45;límite (resolución del laboratorio);colesterol_total_mg_dl = 200.0;200, final = máx(modelo, regla BR), nunca < regla;"200, final=BR (modelo=BR, regla_aplicada=None); coincide con la regla";aprobado;valores con la resolución con que NHANES reporta
+E2E-46;límite (resolución del laboratorio);colesterol_total_mg_dl = 201.0;200, final = máx(modelo, regla MR), nunca < regla;"200, final=MR (modelo=BR, regla_aplicada=colesterol_total_mayor_200); coincide con la regla";aprobado;valores con la resolución con que NHANES reporta
+E2E-47;límite exacto;hdl_mg_dl = 50.0;200, final = máx(modelo, regla BR), nunca < regla;"200, final=BR (modelo=BR, regla_aplicada=None); coincide con la regla";aprobado;valor con decimales entre dos valores medibles en NHANES
+E2E-48;límite exacto;hdl_mg_dl = 49.9;200, final = máx(modelo, regla MR), nunca < regla;"200, final=MR (modelo=BR, regla_aplicada=hdl_menor_50); coincide con la regla";aprobado;valor con decimales entre dos valores medibles en NHANES
+E2E-49;límite (resolución del laboratorio);hdl_mg_dl = 50.0;200, final = máx(modelo, regla BR), nunca < regla;"200, final=BR (modelo=BR, regla_aplicada=None); coincide con la regla";aprobado;valores con la resolución con que NHANES reporta
+E2E-50;límite (resolución del laboratorio);hdl_mg_dl = 49.0;200, final = máx(modelo, regla MR), nunca < regla;"200, final=MR (modelo=MR, regla_aplicada=None); coincide con la regla";aprobado;valores con la resolución con que NHANES reporta
+E2E-51;límite exacto;ldl_mg_dl = 70.0;200, final = máx(modelo, regla BR), nunca < regla;"200, final=BR (modelo=BR, regla_aplicada=None); coincide con la regla";aprobado;valor con decimales entre dos valores medibles en NHANES
+E2E-52;límite exacto;ldl_mg_dl = 70.1;200, final = máx(modelo, regla MR), nunca < regla;"200, final=MR (modelo=BR, regla_aplicada=ldl_mayor_70); coincide con la regla";aprobado;valor con decimales entre dos valores medibles en NHANES
+E2E-53;límite (resolución del laboratorio);ldl_mg_dl = 70.0;200, final = máx(modelo, regla BR), nunca < regla;"200, final=BR (modelo=BR, regla_aplicada=None); coincide con la regla";aprobado;valores con la resolución con que NHANES reporta
+E2E-54;límite (resolución del laboratorio);ldl_mg_dl = 71.0;200, final = máx(modelo, regla MR), nunca < regla;"200, final=MR (modelo=MR, regla_aplicada=None); coincide con la regla";aprobado;valores con la resolución con que NHANES reporta
+E2E-55;límite exacto;trigliceridos_mg_dl = 150.0;200, final = máx(modelo, regla BR), nunca < regla;"200, final=MR (modelo=MR, regla_aplicada=None); por encima de la regla (modelo más conservador)";aprobado;valor con decimales entre dos valores medibles en NHANES
+E2E-56;límite exacto;trigliceridos_mg_dl = 150.1;200, final = máx(modelo, regla MR), nunca < regla;"200, final=MR (modelo=MR, regla_aplicada=None); coincide con la regla";aprobado;valor con decimales entre dos valores medibles en NHANES
+E2E-57;límite (resolución del laboratorio);trigliceridos_mg_dl = 150.0;200, final = máx(modelo, regla BR), nunca < regla;"200, final=MR (modelo=MR, regla_aplicada=None); por encima de la regla (modelo más conservador)";aprobado;valores con la resolución con que NHANES reporta
+E2E-58;límite (resolución del laboratorio);trigliceridos_mg_dl = 151.0;200, final = máx(modelo, regla MR), nunca < regla;"200, final=MR (modelo=MR, regla_aplicada=None); coincide con la regla";aprobado;valores con la resolución con que NHANES reporta
+E2E-59;límite exacto;ptog_2h_mg_dl = 139.9;200, final = máx(modelo, regla BR), nunca < regla;"200, final=BR (modelo=BR, regla_aplicada=None); coincide con la regla";aprobado;valor con decimales entre dos valores medibles en NHANES
+E2E-60;límite exacto;ptog_2h_mg_dl = 140.0;200, final = máx(modelo, regla AR), nunca < regla;"200, final=AR (modelo=BR, regla_aplicada=ptog_mayor_140); coincide con la regla";aprobado;valor con decimales entre dos valores medibles en NHANES
+E2E-61;límite (resolución del laboratorio);ptog_2h_mg_dl = 139.0;200, final = máx(modelo, regla BR), nunca < regla;"200, final=BR (modelo=BR, regla_aplicada=None); coincide con la regla";aprobado;valores con la resolución con que NHANES reporta
+E2E-62;límite (resolución del laboratorio);ptog_2h_mg_dl = 140.0;200, final = máx(modelo, regla AR), nunca < regla;"200, final=AR (modelo=BR, regla_aplicada=ptog_mayor_140); coincide con la regla";aprobado;valores con la resolución con que NHANES reporta
+E2E-API13;paridad;50 registros de prueba: artefacto directo frente a la API;misma categoría (50/50) y diferencia de score ≤ 1e-6;"50/50 iguales; diferencia máxima 0.00e+00";aprobado;
+E2E-API15a;repetición;Misma solicitud dos veces;misma salida;igual;aprobado;
+E2E-API15b;repetición;JSON con claves en orden inverso;misma salida;igual;aprobado;
+E2E-NF01-1;rendimiento;100 solicitudes con 1 cliente(s) tras 10 de calentamiento;p95 ≤ 3 s y 0 % de errores;mediana 11.6 ms, p95 13.0 ms, errores 0%;aprobado;
+E2E-NF01-5;rendimiento;100 solicitudes con 5 cliente(s) tras 10 de calentamiento;p95 ≤ 3 s y 0 % de errores;mediana 69.8 ms, p95 87.5 ms, errores 0%;aprobado;
+E2E-90;disponibilidad;API detenida;error de conexión;httpx.ConnectError;aprobado;
+E2E-91;disponibilidad;Modelo no cargado: GET /health;503;503;aprobado;
+E2E-92;disponibilidad;Modelo no cargado: POST estimación;503, sin categoría;503, categoria=False;aprobado;
