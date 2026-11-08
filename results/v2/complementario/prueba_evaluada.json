@@ -1,0 +1,27 @@
+{
+  "analisis": "complementario_4.8.3_sin_glucemia_ni_hba1c",
+  "analisis_exploratorio": true,
+  "apto_para_api": false,
+  "evaluado_en_prueba": true,
+  "fecha": "2026-11-08T00:41:57+00:00",
+  "variables": [
+    "edad_anios",
+    "sexo",
+    "insulina_ayuno_uU_ml",
+    "colesterol_total_mg_dl",
+    "hdl_mg_dl",
+    "ldl_mg_dl",
+    "trigliceridos_mg_dl"
+  ],
+  "n_prueba": 1976,
+  "referencia_clase_mayoritaria_f1_macro": 0.2593279736136879,
+  "referencia_frecuencias_brier": 0.48008358543184776,
+  "versiones": {
+    "python": "3.11.18",
+    "scikit-learn": "1.9.1",
+    "pandas": "3.1.0",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "joblib": "1.6.0"
+  }
+}

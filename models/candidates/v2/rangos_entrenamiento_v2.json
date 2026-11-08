@@ -1,0 +1,41 @@
+{
+  "descripcion": "Mínimo y máximo observados en la partición de entrenamiento v2; solo generan advertencias de extrapolación, no rechazos.",
+  "rangos": {
+    "edad_anios": [
+      18.0,
+      80.0
+    ],
+    "glucemia_ayuno_mg_dl": [
+      47.0,
+      454.0
+    ],
+    "hba1c_porcentaje": [
+      2.8,
+      16.5
+    ],
+    "insulina_ayuno_uU_ml": [
+      0.14,
+      256.88
+    ],
+    "colesterol_total_mg_dl": [
+      69.0,
+      463.0
+    ],
+    "hdl_mg_dl": [
+      6.0,
+      226.0
+    ],
+    "ldl_mg_dl": [
+      14.0,
+      375.0
+    ],
+    "trigliceridos_mg_dl": [
+      15.0,
+      399.0
+    ],
+    "ptog_2h_mg_dl": [
+      36.0,
+      542.0
+    ]
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "tipo": "exportacion_de_scores_de_modelos_congelados",
+  "es_reevaluacion": false,
+  "explicacion": "Misma predicción determinista de los artefactos ya evaluados (SHA-256 verificado), sobre la misma partición de prueba. No se reentrenó ni se cambió la selección; todas las métricas reportadas se reprodujeron exactamente.",
+  "verificacion": {
+    "knn": {
+      "sha256_artefacto": true,
+      "metricas_prueba": true,
+      "intervalos_bootstrap": true,
+      "tabla_calibracion_cuantiles": true,
+      "concordancia_categoria_final": true
+    },
+    "svm": {
+      "sha256_artefacto": true,
+      "metricas_prueba": true,
+      "intervalos_bootstrap": true,
+      "tabla_calibracion_cuantiles": true,
+      "concordancia_categoria_final": true
+    },
+    "random_forest": {
+      "sha256_artefacto": true,
+      "metricas_prueba": true,
+      "intervalos_bootstrap": true,
+      "tabla_calibracion_cuantiles": true,
+      "concordancia_categoria_final": true
+    }
+  },
+  "n_prueba": 1976,
+  "fecha": "2026-11-08T00:55:25+00:00",
+  "versiones": {
+    "python": "3.11.18",
+    "scikit-learn": "1.9.1",
+    "pandas": "3.1.0",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "joblib": "1.6.0"
+  }
+}

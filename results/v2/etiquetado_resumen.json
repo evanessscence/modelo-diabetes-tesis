@@ -1,0 +1,34 @@
+{
+  "registros_entrada": 22142,
+  "excluidos_por_obligatoria_faltante": 12266,
+  "registros_v2": 9876,
+  "conteo_etiqueta_modelo": {
+    "AR": 6290,
+    "MR": 3331,
+    "BR": 255
+  },
+  "conteo_etiqueta_con_ptog": {
+    "AR": 6410,
+    "MR": 3218,
+    "BR": 248
+  },
+  "clase_con_ptog_vs_presencia_ptog": {
+    "AR": {
+      "ptog_presente": 2348,
+      "ptog_ausente": 4062
+    },
+    "MR": {
+      "ptog_presente": 1215,
+      "ptog_ausente": 2003
+    },
+    "BR": {
+      "ptog_presente": 97,
+      "ptog_ausente": 151
+    }
+  },
+  "registros_que_difieren": 120,
+  "transiciones_por_ptog": {
+    "MR->AR": 113,
+    "BR->AR": 7
+  }
+}

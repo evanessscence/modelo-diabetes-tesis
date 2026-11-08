@@ -1,0 +1,17 @@
+{
+  "modelo": "v2-random_forest",
+  "prueba_nhanes_v2": {
+    "registros": 1976,
+    "tipos": {
+      "concordante": 1952,
+      "piso_activado_eleva": 24
+    },
+    "criterios_que_elevaron": {
+      "ptog_mayor_140": 24
+    },
+    "transiciones": {
+      "MR->AR": 23,
+      "BR->AR": 1
+    }
+  }
+}

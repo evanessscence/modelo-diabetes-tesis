@@ -1,0 +1,35 @@
+{
+  "conjunto": "data/processed/v2/dataset_NHANES_v2.csv",
+  "sha256_conjunto": "a0f5a7be4b502ec4fa9731c45832ed3e4008ffd2d2531b22314e781b6a445400",
+  "semilla": 2026,
+  "proporcion_prueba": 0.2,
+  "estratificacion": "etiqueta_modelo|etiqueta_con_ptog",
+  "conteos": {
+    "entrenamiento": {
+      "total": 7900,
+      "etiqueta_modelo": {
+        "AR": 5032,
+        "MR": 2664,
+        "BR": 204
+      },
+      "etiqueta_con_ptog": {
+        "AR": 5128,
+        "MR": 2574,
+        "BR": 198
+      }
+    },
+    "prueba": {
+      "total": 1976,
+      "etiqueta_modelo": {
+        "AR": 1258,
+        "MR": 667,
+        "BR": 51
+      },
+      "etiqueta_con_ptog": {
+        "AR": 1282,
+        "MR": 644,
+        "BR": 50
+      }
+    }
+  }
+}

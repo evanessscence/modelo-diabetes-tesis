@@ -26,3 +26,7 @@ env/
 *.log
 .DS_Store
 Thumbs.db
+
+# Datos clínicos privados (Clínica Sonoimagen) y resultados con valores individuales: nunca versionar
+data/private/
+results/v2/validacion_externa/privado/
