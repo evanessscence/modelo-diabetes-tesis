@@ -21,13 +21,13 @@ Son criterios de tamizaje del proyecto, no criterios diagnósticos.
 
 ## 2. Interpretación B y regla PTOG ≥ 140 → AR: se mantienen
 
-- **Interpretación B:** para descartar AR bastan glucemia y HbA1c normales; si existe PTOG, también debe ser < 140. La ausencia de PTOG no impide asignar MR o BR.
-- **Regla de PTOG:** la PTOG no es variable del modelo. Si el laboratorio la reporta y es ≥ 140 mg/dL, `categoria_final` = AR por regla clínica de la especialista. La regla solo eleva la categoría, nunca la baja.
+- **Interpretación B (confirmada por el equipo):** para descartar AR bastan glucemia en ayunas < 100 mg/dL y HbA1c < 5.6 %; **si existe PTOG, también debe ser < 140 mg/dL**. La ausencia de PTOG no impide asignar MR o BR.
+- **Regla de PTOG:** la PTOG no es variable del modelo. Si el laboratorio la reporta y es ≥ 140 mg/dL, el criterio clínico es AR y el piso de seguridad (sección 7) eleva `categoria_final` a AR. La regla solo eleva la categoría, nunca la baja.
 
 ## 3. Presentación en el reporte
 
 - **Dato principal:** `categoria_final`.
-- **Cuando se aplica la regla de PTOG** (`regla_aplicada = "ptog_mayor_140"`), se muestra también el motivo, por ejemplo "Riesgo alto por PTOG 2 h ≥ 140 mg/dL".
+- **Cuando el piso de seguridad eleva la categoría** (`regla_aplicada` no es null), se muestra también el motivo, por ejemplo "Riesgo alto por PTOG 2 h ≥ 140 mg/dL" o "Riesgo medio por colesterol total > 200 mg/dL".
 - **Dato secundario:** `categoria_modelo`, la estimación del modelo con las 9 variables.
 - **Siempre visible:** la leyenda «Estimación de riesgo; no constituye un diagnóstico».
 
@@ -63,3 +63,31 @@ Los límites **no son criterios clínicos**. Solo rechazan datos imposibles o ma
   - HbA1c bajó de 3 a 2.5 %, porque NHANES contiene 2.8 %.
   - Insulina bajó de 0.5 a 0.1 µU/mL, porque NHANES contiene 0.14.
 - **Advertencia de extrapolación:** un valor dentro del límite técnico pero fuera del rango de entrenamiento se acepta y la respuesta incluye la advertencia. Por ejemplo, triglicéridos > 399: el conjunto completo de NHANES solo trae LDL calculado cuando TG < 400.
+
+## 7. Piso de seguridad clínico en la API
+
+**Decisión del equipo,** fundamentada en dos razones:
+- los criterios de la especialista, que ella adaptó para dar mayor sensibilidad;
+- el principio de que **la herramienta no debe subestimar el riesgo**.
+
+**Motivo.** Las pruebas de punta a punta (`docs/v2/PRUEBAS_E2E_V2.md`) mostraron que el Random Forest no reproduce exactamente algunos umbrales. Por ejemplo, estimó BR con colesterol total 201 mg/dL o insulina 10.01 µU/mL, cuando la regla da MR.
+
+**Cómo funciona** (`api/v2/predictor.py`, `apply_safety_floor`):
+1. La API calcula `categoria_criterio_clinico` con la regla de la especialista (Tabla 1, Interpretación B, nueve variables y PTOG si existe; `src/data_loader.py`, `clinical_rule_v2`).
+2. `categoria_final` = la categoría de mayor riesgo entre `categoria_modelo` y `categoria_criterio_clinico` (AR > MR > BR).
+3. **Si la regla eleva la categoría:**
+   - `regla_aplicada` lista, separados por coma, los criterios que la elevaron. Los nombres posibles son `glucemia_mayor_igual_100`, `hba1c_mayor_igual_5_6`, `ptog_mayor_140` (criterio ≥ 140), `insulina_mayor_10`, `colesterol_total_mayor_200`, `hdl_menor_50`, `ldl_mayor_70` y `trigliceridos_mayor_150`.
+   - `advertencias` incluye: "Valor cercano a un umbral clínico; la estimación del modelo y el criterio clínico difieren…". Para PTOG el mensaje indica que es un criterio que el modelo no recibe.
+4. **Si el modelo da más riesgo que la regla:** se conserva la categoría del modelo, `regla_aplicada` = null y se agrega una advertencia. **Nunca se baja la categoría del modelo.**
+5. **Cambio respecto de la versión anterior:** `regla_aplicada` ya no se informa cuando el modelo ya había estimado la misma categoría (por ejemplo, modelo AR con PTOG ≥ 140). Solo indica criterios que efectivamente elevaron la categoría.
+
+**Activación medida:**
+
+| Conjunto | Registros | Piso activado (eleva) | Criterios | Modelo por encima de la regla | Concordantes |
+|---|---|---|---|---|---|
+| Prueba NHANES v2 | 1,976 | 24 (1.2 %): 23 MR→AR y 1 BR→AR | todos `ptog_mayor_140` | 0 | 1,952 |
+| Validación externa Sonoimagen | ver `docs/v2/VALIDACION_EXTERNA_V2.md` | | | | |
+
+En NHANES el piso solo se activa por PTOG, porque el modelo coincide con la regla en las nueve variables para esos datos. Las activaciones por umbral aparecen en valores de borde (casos de límite de las pruebas de punta a punta).
+
+**Consecuencia sobre el modelo:** el piso garantiza que `categoria_final` nunca quede por debajo del criterio clínico. Donde el modelo es más conservador que la regla, la estimación queda por encima de ella; en los casos de límite ocurre con glucemia 99.9, HbA1c 5.59 y triglicéridos 150.

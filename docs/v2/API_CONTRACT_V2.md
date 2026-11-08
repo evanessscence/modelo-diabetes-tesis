@@ -36,7 +36,11 @@ conda run --no-capture-output -n tesis-diabetes python -B -m uvicorn api.v2.main
 - **Errores HTTP 422:** obligatoria ausente o null, tipo incorrecto, sexo distinto de F o M, valor fuera del límite técnico, NaN o infinito, o campo desconocido (incluidos `seqn`, nombre y `ptog`).
 - **PTOG:** es el único campo opcional aceptado. No entra al modelo.
 
-**Regla clínica:** si llega `ptog_2h_mg_dl` ≥ 140, `categoria_final` = AR y `regla_aplicada` = `"ptog_mayor_140"`. Esto ocurre aunque el modelo ya haya estimado AR. La regla nunca baja una categoría.
+**Piso de seguridad clínico** (ver `DECISIONES_V2.md`, sección 7):
+- La API calcula `categoria_criterio_clinico` con la regla de la especialista (9 variables y PTOG si existe).
+- `categoria_final` es la de mayor riesgo entre `categoria_modelo` y `categoria_criterio_clinico`. Nunca se baja la categoría del modelo.
+- Si la regla eleva la categoría, `regla_aplicada` lista los criterios que la elevaron, separados por coma (por ejemplo `"ptog_mayor_140"` o `"colesterol_total_mayor_200"`), y `advertencias` explica la discrepancia.
+- Si no la eleva, `regla_aplicada` = null. Si el modelo da más riesgo que la regla, también se agrega una advertencia.
 
 ### Respuesta 200
 
@@ -47,17 +51,18 @@ conda run --no-capture-output -n tesis-diabetes python -B -m uvicorn api.v2.main
   "score_estimado": {"AR": 0.0, "BR": 1.0, "MR": 0.0},
   "categoria_modelo": "BR",
   "categoria_final": "AR",
+  "categoria_criterio_clinico": "AR",
   "regla_aplicada": "ptog_mayor_140",
   "version_modelo": "v2-random_forest",
   "fecha_estimacion": "2026-11-08T00:30:00Z",
-  "advertencias": [],
+  "advertencias": ["PTOG 2 h ≥ 140 mg/dL: criterio clínico que el modelo no recibe; eleva la categoría del modelo (BR) a AR."],
   "aviso": "Estimación de riesgo; no constituye un diagnóstico."
 }
 ```
 
 Notas sobre la respuesta:
 - `score_estimado` es el score por clase del modelo. No es una probabilidad clínica validada y no incorpora PTOG.
-- `advertencias` se llena cuando un valor válido queda fuera del rango observado en entrenamiento (extrapolación). Se devuelve igual una estimación, no un error.
+- `advertencias` se llena cuando el modelo y el criterio clínico difieren, o cuando un valor válido queda fuera del rango observado en entrenamiento (extrapolación). En ambos casos se devuelve igual una estimación, no un error.
 - `advertencias` y `aviso` son campos adicionales a los especificados, tomados del plan de pruebas (API08 y RF-11).
 
 ### Errores
@@ -82,3 +87,4 @@ Responde 200 (`listo`) o 503 (`no_disponible`), con `version_modelo`.
 | API05 | **Ajustado:** PTOG es un campo opcional aceptado (ausente, null, < 140 o ≥ 140 → 200). Otro campo desconocido → 422. |
 | API08 | Valor plausible fuera del rango de entrenamiento → 200 con advertencia. |
 | Nuevos | PTOG ausente, PTOG < 140 (sin regla, mismo score), PTOG = 140 y PTOG ≥ 140 (AR por regla). |
+| Piso | Cada tipo de discordancia: el modelo bajo la regla (eleva, con el criterio en `regla_aplicada`), el modelo sobre la regla (se conserva) y concordancia (sin advertencia). Ver `tests/test_safety_floor_v2.py`. |

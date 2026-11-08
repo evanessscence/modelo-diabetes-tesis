@@ -341,6 +341,49 @@ def apply_ptog_rule(category: str, ptog: Decimal | float | None) -> tuple[str, s
     return category, None
 
 
+RISK_ORDER = {"BR": 0, "MR": 1, "AR": 2}
+
+# Criterios de la especialista (Tabla 1). Los nombres se informan en ``regla_aplicada``.
+# "ptog_mayor_140" conserva su nombre histórico aunque el criterio es PTOG ≥ 140.
+AR_CRITERIA = (
+    ("glucemia_mayor_igual_100", "glucemia_ayuno_mg_dl", lambda v: v >= 100),
+    ("hba1c_mayor_igual_5_6", "hba1c_porcentaje", lambda v: v >= Decimal("5.6")),
+    ("ptog_mayor_140", "ptog_2h_mg_dl", lambda v: v >= 140),
+)
+MR_CRITERIA = (
+    ("insulina_mayor_10", "insulina_ayuno_uU_ml", lambda v: v > 10),
+    ("colesterol_total_mayor_200", "colesterol_total_mg_dl", lambda v: v > 200),
+    ("hdl_menor_50", "hdl_mg_dl", lambda v: v < 50),
+    ("ldl_mayor_70", "ldl_mg_dl", lambda v: v > 70),
+    ("trigliceridos_mayor_150", "trigliceridos_mg_dl", lambda v: v > 150),
+)
+
+
+def clinical_rule_v2(values: dict[str, Decimal | float | None]) -> tuple[str, list[str]]:
+    """Regla completa de la especialista (Interpretación B) con los criterios cumplidos.
+
+    Usa las nueve variables y la PTOG si existe (``None`` = ausente). Para
+    descartar AR bastan glucemia y HbA1c normales y, si existe PTOG, PTOG < 140.
+    Devuelve la categoría y los criterios que la determinan (los de AR si es
+    AR; los de MR si es MR; lista vacía si es BR). Equivale a
+    ``apply_ptog_rule(classify_v2_without_ptog(...), ptog)``.
+    """
+
+    def met(criteria):
+        found = []
+        for name, field, test in criteria:
+            value = values.get(field)
+            if value is not None and test(Decimal(str(value))):
+                found.append(name)
+        return found
+
+    high = met(AR_CRITERIA)
+    if high:
+        return "AR", high
+    medium = met(MR_CRITERIA)
+    return ("MR", medium) if medium else ("BR", [])
+
+
 def label_dataset_v2(rows: list[dict[str, str]]) -> tuple[list[dict[str, object]], dict]:
     """Construye el conjunto v2 sin imputar: excluye filas sin alguna obligatoria.
 

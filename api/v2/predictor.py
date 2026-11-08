@@ -1,7 +1,9 @@
-"""Carga verificada del candidato v2 e inferencia con la regla clínica de PTOG.
+"""Carga verificada del modelo v2 e inferencia con piso de seguridad clínico.
 
-El modelo recibe solo las nueve variables obligatorias. La PTOG, si llega,
-se aplica después como regla de la especialista (PTOG ≥ 140 → AR).
+El modelo recibe solo las nueve variables obligatorias. Además, la API calcula
+la categoría según la regla de la especialista (Tabla 1, con PTOG si existe) y
+``categoria_final`` es la de mayor riesgo entre ambas (AR > MR > BR): la regla
+puede elevar la estimación del modelo, nunca bajarla.
 """
 
 from __future__ import annotations
@@ -23,10 +25,36 @@ from sklearn.exceptions import InconsistentVersionWarning
 from sklearn.pipeline import Pipeline
 
 from api.v2.schemas import EstimateRequestV2, EstimateResponseV2
-from src.data_loader import V2_REQUIRED_COLUMNS, apply_ptog_rule
+from src.data_loader import RISK_ORDER, V2_REQUIRED_COLUMNS, clinical_rule_v2
 
 API_CONFIG = Path("configs/v2/api_model.json")
 TRAINING_RANGES = Path("models/candidates/v2/rangos_entrenamiento_v2.json")
+
+MSG_FLOOR = ("Valor cercano a un umbral clínico; la estimación del modelo ({modelo}) y el criterio clínico "
+             "({regla}) difieren. Se informa la categoría de mayor riesgo por criterio: {criterios}.")
+MSG_PTOG = ("PTOG 2 h ≥ 140 mg/dL: criterio clínico que el modelo no recibe; eleva la categoría "
+            "del modelo ({modelo}) a AR.")
+MSG_MODEL_HIGHER = ("La estimación del modelo ({modelo}) es de mayor riesgo que el criterio clínico ({regla}); "
+                    "se conserva la del modelo (la herramienta no reduce el riesgo estimado).")
+
+
+def apply_safety_floor(model_category: str, rule_category: str, rule_criteria: list[str]) -> tuple[str, str | None, str | None]:
+    """Combina modelo y regla sin bajar nunca la categoría del modelo.
+
+    Devuelve (categoria_final, regla_aplicada, advertencia). ``regla_aplicada``
+    lista, separados por coma, los criterios que elevaron la categoría.
+    """
+
+    if RISK_ORDER[rule_category] > RISK_ORDER[model_category]:
+        criteria = ",".join(rule_criteria)
+        if rule_criteria == ["ptog_mayor_140"]:
+            message = MSG_PTOG.format(modelo=model_category)
+        else:
+            message = MSG_FLOOR.format(modelo=model_category, regla=rule_category, criterios=criteria)
+        return rule_category, criteria, message
+    if RISK_ORDER[rule_category] < RISK_ORDER[model_category]:
+        return model_category, None, MSG_MODEL_HIGHER.format(modelo=model_category, regla=rule_category)
+    return model_category, None, None
 
 
 class ModelLoadErrorV2(RuntimeError):
@@ -88,8 +116,9 @@ class PredictorV2:
                 or not np.allclose(scores.sum(), 1, atol=1e-6, rtol=0)):
             raise RuntimeError("Salida del modelo inválida")
         model_category = str(predicted[0])
-        final, rule = apply_ptog_rule(model_category, values["ptog_2h_mg_dl"])
-        warnings_out = [
+        rule_category, rule_criteria = clinical_rule_v2(values)
+        final, rule, floor_warning = apply_safety_floor(model_category, rule_category, rule_criteria)
+        warnings_out = ([floor_warning] if floor_warning else []) + [
             f"{field}: valor fuera del rango observado en entrenamiento [{low:g}, {high:g}] (extrapolación)"
             for field, (low, high) in self.training_ranges.items()
             if field != "ptog_2h_mg_dl" and not (low <= values[field] <= high)
@@ -99,6 +128,7 @@ class PredictorV2:
             score_estimado={c: float(s) for c, s in zip(self.classes, scores[0])},
             categoria_modelo=model_category,
             categoria_final=final,
+            categoria_criterio_clinico=rule_category,
             regla_aplicada=rule,
             version_modelo=self.version,
             fecha_estimacion=datetime.now(timezone.utc),

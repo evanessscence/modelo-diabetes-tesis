@@ -62,8 +62,10 @@ class EstimateResponseV2(BaseModel):
     score_estimado: dict[Category, float] = Field(
         description="Score por clase del modelo (no es probabilidad clínica validada; no incorpora PTOG)")
     categoria_modelo: Category
-    categoria_final: Category
-    regla_aplicada: Literal["ptog_mayor_140"] | None
+    categoria_final: Category = Field(description="Mayor riesgo entre categoria_modelo y categoria_criterio_clinico")
+    categoria_criterio_clinico: Category = Field(description="Categoría según la regla de la especialista (Tabla 1, con PTOG si existe)")
+    regla_aplicada: str | None = Field(
+        description="Criterios clínicos que elevaron la categoría del modelo, separados por coma; null si no la elevaron")
     version_modelo: str
     fecha_estimacion: datetime
     advertencias: list[str] = []

@@ -14,7 +14,7 @@ from sklearn.pipeline import Pipeline
 from api.v2.main import PROJECT_ROOT, create_app
 from api.v2.predictor import PredictorV2
 from api.v2.schemas import TECHNICAL_LIMITS
-from src.data_loader import V2_REQUIRED_COLUMNS, apply_ptog_rule
+from src.data_loader import RISK_ORDER, V2_REQUIRED_COLUMNS, clinical_rule_v2
 from src.training_v2 import load_partition
 
 EXAMPLE = {
@@ -48,7 +48,7 @@ def test_valid_request_contract(client, predictor):  # API01, API13, API14
     assert response.status_code == 200
     body = response.json()
     assert set(body) == {"id_solicitud", "estado", "score_estimado", "categoria_modelo", "categoria_final",
-                         "regla_aplicada", "version_modelo", "fecha_estimacion", "advertencias", "aviso"}
+                         "categoria_criterio_clinico", "regla_aplicada", "version_modelo", "fecha_estimacion", "advertencias", "aviso"}
     category, scores = _direct(predictor, EXAMPLE)
     assert body["id_solicitud"] == "lab-001" and body["estado"] == "completada"
     assert body["categoria_modelo"] == category == body["categoria_final"]
@@ -145,7 +145,9 @@ def test_categoria_final_reproduces_etiqueta_con_ptog(client, predictor):
         if not pd.isna(row["ptog_2h_mg_dl"]):
             payload["ptog_2h_mg_dl"] = float(row["ptog_2h_mg_dl"])
         body = client.post(URL, json=payload).json()
-        assert body["categoria_final"] == apply_ptog_rule(body["categoria_modelo"], payload.get("ptog_2h_mg_dl"))[0]
+        rule = clinical_rule_v2(payload)[0]
+        expected = max(body["categoria_modelo"], rule, key=RISK_ORDER.get)
+        assert body["categoria_criterio_clinico"] == rule and body["categoria_final"] == expected
         if body["categoria_modelo"] == row["etiqueta_modelo"]:
             assert body["categoria_final"] == row["etiqueta_con_ptog"]
 
