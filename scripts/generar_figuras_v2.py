@@ -13,7 +13,8 @@ Uso en Colab/Jupyter (después de subir o montar la carpeta results/v2):
     generar_figuras("results/v2")
 
 Genera en ``<resultados>/figuras/``:
-    matrices_confusion.png, roc_<clase>.png, roc_todas.png, calibracion.png
+    matrices_confusion.png, roc_<clase>.png, roc_todas.png, calibracion.png y,
+    si existe scores_prueba.csv, calibracion_uniforme.png (ancho fijo + histograma)
 """
 
 from __future__ import annotations
@@ -127,6 +128,51 @@ def calibracion(base: Path, salida: Path, sufijo: str) -> None:
     plt.close(figura)
 
 
+def calibracion_desde_scores(base: Path, salida: Path, sufijo: str, n_intervalos: int = 10) -> bool:
+    """Calibración con intervalos de ancho fijo a partir de ``scores_prueba.csv``.
+
+    Arriba: curva de calibración (solo intervalos con ≥ 5 observaciones).
+    Abajo: histograma de scores (escala logarítmica) para ver cuántas
+    observaciones respaldan cada punto. Devuelve False si no hay scores.
+    """
+    modelos = [m for m in MODELOS if (base / m / "scores_prueba.csv").is_file()]
+    if not modelos:
+        return False
+    bordes = np.linspace(0, 1, n_intervalos + 1)
+    figura, ejes = plt.subplots(2, 3, figsize=(15, 7.5), gridspec_kw={"height_ratios": [3, 1.2]}, sharex="col")
+    for columna, clase in enumerate(CLASES):
+        curva, histograma = ejes[0, columna], ejes[1, columna]
+        for modelo in modelos:
+            scores = _leer(base, modelo, "scores_prueba.csv")
+            referencia = scores["etiqueta_modelo"] if "etiqueta_modelo" in scores else scores["referencia"]
+            estimado = scores[clase].to_numpy()
+            observado = (referencia.to_numpy() == clase).astype(float)
+            intervalo = np.clip(np.digitize(estimado, bordes[1:-1]), 0, n_intervalos - 1)
+            puntos = [(estimado[intervalo == i].mean(), observado[intervalo == i].mean())
+                      for i in range(n_intervalos) if (intervalo == i).sum() >= 5]
+            if puntos:
+                x, y = zip(*puntos)
+                curva.plot(x, y, ESTILOS[modelo], marker="o", markersize=4, label=MODELOS[modelo])
+            histograma.hist(estimado, bins=bordes, histtype="step", linewidth=1.5, label=MODELOS[modelo])
+        curva.plot([0, 1], [0, 1], color="grey", linestyle=(0, (3, 3)), linewidth=1, label="Calibración perfecta")
+        curva.set_xlim(-0.02, 1.02)
+        curva.set_ylim(-0.02, 1.02)
+        curva.set_ylabel("Frecuencia observada")
+        curva.grid(alpha=0.3)
+        curva.legend(fontsize=8, loc="upper left")
+        nota = " — exploratoria" if clase == "BR" else ""
+        curva.set_title(f"{NOMBRE_CLASE[clase].capitalize()} ({clase}){nota}")
+        histograma.set_yscale("log")
+        histograma.set_xlabel("Score estimado")
+        histograma.set_ylabel("Observaciones")
+        histograma.grid(alpha=0.3)
+    figura.suptitle(f"Calibración por clase en prueba, {n_intervalos} intervalos de ancho fijo {sufijo}".strip())
+    figura.tight_layout()
+    figura.savefig(salida / "calibracion_uniforme.png", dpi=200)
+    plt.close(figura)
+    return True
+
+
 def generar_figuras(resultados: str | Path = "results/v2", sufijo: str = "") -> Path:
     base = Path(resultados)
     if not any((base / m).is_dir() for m in MODELOS):
@@ -136,6 +182,7 @@ def generar_figuras(resultados: str | Path = "results/v2", sufijo: str = "") -> 
     matrices_confusion(base, salida, sufijo)
     curvas_roc(base, salida, sufijo)
     calibracion(base, salida, sufijo)
+    calibracion_desde_scores(base, salida, sufijo)
     return salida
 
 

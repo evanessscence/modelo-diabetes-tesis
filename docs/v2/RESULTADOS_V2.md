@@ -213,3 +213,27 @@ Referencias triviales sobre la misma prueba:
 - **BR sigue siendo separable:** su AUC es ≥ 0.97, porque se define en gran parte por lípidos e insulina normales, que sí están disponibles.
 - **Calibración:** el error de calibración esperado es de 0.04 a 0.07 en AR y MR.
 - **Alcance de la conclusión:** confirma que el desempeño casi perfecto del análisis principal depende de que glucemia y HbA1c definan la etiqueta. No es evidencia de capacidad predictiva clínica.
+
+## 10. Scores por observación de los modelos principales (`src/export_scores_v2.py`)
+
+**No es una reevaluación.** Es la misma predicción determinista de los artefactos ya evaluados, sobre la misma partición de prueba. No se reentrenó nada ni cambió la selección provisional de la API.
+
+**Qué se verificó antes de escribir** (resultado en `results/v2/scores_exportados.json`), para KNN, SVM y Random Forest:
+1. El SHA-256 del artefacto es igual al registrado en `metricas_prueba.json`.
+2. La matriz de confusión, las métricas por clase y macro, la exactitud y el Brier son idénticos a los reportados.
+3. Los IC bootstrap (1,000 réplicas, semilla 42) son idénticos.
+4. La tabla de calibración por cuantiles es idéntica.
+5. La concordancia de `categoria_final` con `etiqueta_con_ptog` es idéntica.
+
+Las cinco verificaciones dieron verdadero en los tres modelos. Si alguna fallara, el script no escribe archivos.
+
+**Salidas por modelo** (`results/v2/<modelo>/`):
+- `scores_prueba.csv`: contiene `seqn`, `etiqueta_modelo`, `etiqueta_con_ptog`, `estimada`, `categoria_final` y los scores AR, MR y BR. No incluye variables clínicas.
+- `calibracion_uniforme_prueba.csv`: 10 intervalos de ancho fijo.
+
+**Figura:** `results/v2/figuras/calibracion_uniforme.png` muestra la curva por clase, usando solo intervalos con ≥ 5 observaciones, y debajo el histograma de scores en escala logarítmica.
+- A diferencia de la versión por cuantiles, en BR aparecen varios puntos, porque los intervalos no colapsan.
+- **SVM** queda cerca de la diagonal en las tres clases, con dispersión en los intervalos intermedios, que tienen pocas observaciones.
+- **KNN** subestima en scores bajos y sobreestima en altos para AR y MR.
+- **Random Forest** concentra sus scores en 0 o 1, de modo que su calibración "perfecta" refleja la etiqueta determinista.
+- **BR sigue siendo exploratoria:** los intervalos intermedios tienen menos de 30 observaciones.
