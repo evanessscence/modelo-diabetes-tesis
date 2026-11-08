@@ -86,7 +86,7 @@ Los límites **no son criterios clínicos**. Solo rechazan datos imposibles o ma
 | Conjunto | Registros | Piso activado (eleva) | Criterios | Modelo por encima de la regla | Concordantes |
 |---|---|---|---|---|---|
 | Prueba NHANES v2 | 1,976 | 24 (1.2 %): 23 MR→AR y 1 BR→AR | todos `ptog_mayor_140` | 0 | 1,952 |
-| Validación externa Sonoimagen | ver `docs/v2/VALIDACION_EXTERNA_V2.md` | | | | |
+| Validación externa Sonoimagen | 33 estimados | 3 (9 %): 3 MR→AR | todos `ptog_mayor_140` | 0 | 30 |
 
 En NHANES el piso solo se activa por PTOG, porque el modelo coincide con la regla en las nueve variables para esos datos. Las activaciones por umbral aparecen en valores de borde (casos de límite de las pruebas de punta a punta).
 

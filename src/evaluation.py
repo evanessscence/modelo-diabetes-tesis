@@ -278,3 +278,21 @@ def bootstrap_confidence_intervals(
             for name, values in samples.items()
         },
     }
+
+
+def wilson_interval(successes: int, total: int, confidence: float = 0.95) -> tuple[float, float] | None:
+    """Intervalo de Wilson para una proporción (adecuado con muestras pequeñas).
+
+    Devuelve ``None`` si ``total`` es 0.
+    """
+
+    if total == 0:
+        return None
+    from scipy.stats import norm
+
+    z = float(norm.ppf(1 - (1 - confidence) / 2))
+    p = successes / total
+    denominator = 1 + z**2 / total
+    center = (p + z**2 / (2 * total)) / denominator
+    half = z * np.sqrt(p * (1 - p) / total + z**2 / (4 * total**2)) / denominator
+    return float(max(0.0, center - half)), float(min(1.0, center + half))
