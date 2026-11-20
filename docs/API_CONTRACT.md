@@ -126,3 +126,18 @@ integridad, incompatibilidad de versiones, estado 503 y ausencia de datos en
 errores/logs. Las simulaciones de corrupción se hacen sobre copias temporales.
 También verifican que los hashes del modelo y evidencias finales permanecen
 intactos. No vuelven a evaluar el conjunto de prueba ni reajustan el modelo.
+
+## Prototipo local de la interfaz
+
+Desde la raíz del repositorio, con el mismo entorno:
+
+```bash
+conda run --no-capture-output -n tesis-diabetes python -B -m uvicorn api.demo:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log
+```
+
+Abrir `http://127.0.0.1:8000/demo/` y usar únicamente datos ficticios. El
+prototipo y `POST /estimar` comparten origen. El formulario envía exclusivamente
+las diez variables del contrato y muestra la categoría devuelta por la API
+junto al nombre del modelo, Random Forest. Los datos administrativos y la glucosa al azar se muestran en el
+informe local. El punto de entrada para consumir solo la API sigue siendo
+`api.main:app`.
