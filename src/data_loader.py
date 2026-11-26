@@ -97,8 +97,17 @@ def _number(value: str, column: str, row_number: int) -> Decimal | None:
     return number
 
 
-def validate_data(rows: list[dict[str, str]], *, classified: bool) -> None:
-    """Valida tipos, identificadores, sexo y categorías sin alterar las filas."""
+def validate_data(
+    rows: list[dict[str, str]],
+    *,
+    classified: bool,
+    target_column: str = "categoria_riesgo",
+) -> None:
+    """Valida tipos, identificadores, sexo y categorías sin alterar las filas.
+
+    ``target_column`` permite validar conjuntos cuya etiqueta tiene otro
+    nombre, como ``clasificacion`` en el conjunto v4.
+    """
 
     for row_number, row in enumerate(rows, start=2):
         for column in NUMERIC_COLUMNS:
@@ -109,7 +118,7 @@ def validate_data(rows: list[dict[str, str]], *, classified: bool) -> None:
                 raise ValueError(f"Se requiere un entero en {column}, fila {row_number}")
         if row["sexo"].strip() not in {"F", "M"}:
             raise ValueError(f"Valor de sexo inesperado en fila {row_number}")
-        if classified and row["categoria_riesgo"].strip() not in CATEGORIES:
+        if classified and row[target_column].strip() not in CATEGORIES:
             raise ValueError(f"Categoría de riesgo inesperada en fila {row_number}")
 
 

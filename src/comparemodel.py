@@ -8,15 +8,15 @@ from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
 import json
 from contextlib import redirect_stdout
 from dataclasses import dataclass
 from io import StringIO
 from pathlib import Path
 
-from src.data_loader import CATEGORIES, ELIGIBLE_PATH, PROJECT_ROOT
-from src.split_data import TRAIN_PATH
+from src.candidates import ALGORITHMS, file_sha256, find_candidate_metadata
+from src.data_loader import CATEGORIES, PROJECT_ROOT
+from src.dataset_config import DATASETS, DEFAULT_DATASET, DatasetSpec, get_dataset
 
 
 @dataclass(frozen=True)
@@ -27,37 +27,6 @@ class Experiment:
     metadata: dict
     metrics: dict
     roc: dict[str, list[tuple[float, float]]]
-
-
-def _file_hash(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        for block in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
-def _metadata_path(root: Path, prefix: str, requested: Path | None) -> Path:
-    """Exige un candidato inequívoco cuando se omite su ruta."""
-
-    if requested is not None:
-        path = root / requested
-        if not path.is_file():
-            raise FileNotFoundError(f"No existen los metadatos: {path}")
-        return path
-
-    candidates = root / "models/candidates"
-    available = []
-    for path in sorted(candidates.glob(f"{prefix}*_metadata.json")):
-        metadata = json.loads(path.read_text(encoding="utf-8"))
-        if (root / metadata.get("modelo", "")).is_file():
-            available.append(path)
-    if len(available) != 1:
-        raise ValueError(
-            f"Se esperaba un candidato {prefix.rstrip('_')} con modelo disponible; "
-            f"se encontraron {len(available)}. Indique su archivo de metadatos."
-        )
-    return available[0]
 
 
 def _read_roc(path: Path, classes: list[str]) -> dict[str, list[tuple[float, float]]]:
@@ -82,14 +51,19 @@ def _read_roc(path: Path, classes: list[str]) -> dict[str, list[tuple[float, flo
 
 
 def _load_experiment(
-    root: Path, name: str, algorithm: str, prefix: str, requested: Path | None
+    root: Path, algorithm: str, dataset: DatasetSpec, requested: Path | None
 ) -> Experiment:
     """Carga un resultado y comprueba su procedencia y estructura básica."""
 
-    metadata_path = _metadata_path(root, prefix, requested)
+    name = ALGORITHMS[algorithm].label
+    metadata_path = find_candidate_metadata(root, algorithm, dataset, requested)
     metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
-    if metadata.get("algoritmo") != algorithm or metadata.get("estado") != "candidato":
-        raise ValueError(f"Metadatos incompatibles con {name}: {metadata_path}")
+    if (
+        metadata.get("algoritmo") != ALGORITHMS[algorithm].estimator_name
+        or metadata.get("estado") != "candidato"
+        or metadata.get("conjunto_datos", dataset.name) != dataset.name
+    ):
+        raise ValueError(f"Metadatos incompatibles con {name} ({dataset.name}): {metadata_path}")
     if metadata.get("conjunto_prueba_evaluado") is not False:
         raise ValueError(f"{name} indica que se consultó la prueba final")
     if metadata.get("metrica_seleccion") != "f1_macro":
@@ -133,7 +107,9 @@ def _load_experiment(
     return Experiment(name, metadata, metrics, roc)
 
 
-def _validate_comparability(root: Path, experiments: list[Experiment]) -> None:
+def _validate_comparability(
+    root: Path, experiments: list[Experiment], dataset: DatasetSpec
+) -> None:
     """Impide comparar experimentos basados en particiones diferentes."""
 
     fields = (
@@ -150,9 +126,9 @@ def _validate_comparability(root: Path, experiments: list[Experiment]) -> None:
             raise ValueError("Los modelos no comparten datos y validación")
         if reference.metrics["clases"] != experiment.metrics["clases"]:
             raise ValueError("Las métricas utilizan distinto orden de clases")
-    if _file_hash(root / ELIGIBLE_PATH) != reference.metadata["sha256_conjunto_elegible"]:
-        raise ValueError("El conjunto elegible cambió desde el entrenamiento")
-    if _file_hash(root / TRAIN_PATH) != reference.metadata["sha256_entrenamiento"]:
+    if file_sha256(root / dataset.source_path) != reference.metadata["sha256_conjunto_elegible"]:
+        raise ValueError("El conjunto de origen cambió desde el entrenamiento")
+    if file_sha256(root / dataset.train_path) != reference.metadata["sha256_entrenamiento"]:
         raise ValueError("El conjunto de entrenamiento cambió desde la validación")
 
 
@@ -254,16 +230,22 @@ def compare_models(
     svm_metadata: Path | None = None,
     forest_metadata: Path | None = None,
     knn_metadata: Path | None = None,
+    dataset: str | DatasetSpec = DEFAULT_DATASET,
 ) -> None:
     """Verifica y presenta las ocho métricas de los tres candidatos."""
 
-    knn = _load_experiment(project_root, "KNN", "KNeighborsClassifier", "knn_", knn_metadata)
-    svm = _load_experiment(project_root, "SVM", "SVC", "svm_", svm_metadata)
-    forest = _load_experiment(
-        project_root, "Random Forest", "RandomForestClassifier", "random_forest_", forest_metadata
-    )
+    spec = get_dataset(dataset)
+    knn = _load_experiment(project_root, "knn", spec, knn_metadata)
+    svm = _load_experiment(project_root, "svm", spec, svm_metadata)
+    forest = _load_experiment(project_root, "random_forest", spec, forest_metadata)
     experiments = [knn, svm, forest]
-    _validate_comparability(project_root, experiments)
+    _validate_comparability(project_root, experiments, spec)
+    print(f"Conjunto: {spec.name} ({spec.source_path.as_posix()}) | Objetivo: {spec.target_column}")
+    print(f"Predictores ({len(spec.predictor_columns)}): {', '.join(spec.predictor_columns)}")
+    if spec.excluded_predictors:
+        print(
+            "Excluidas por definir la etiqueta: " + ", ".join(spec.excluded_predictors)
+        )
     print("Categorías: AR=alto, MR=medio, BR=bajo (clasificación operativa).")
     print("Los tres modelos usan la misma partición, semilla y cinco pliegues estratificados.")
     _print_summary(experiments)
@@ -276,17 +258,25 @@ def compare_models(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Compara KNN, SVM y Random Forest en consola")
     parser.add_argument("--project-root", type=Path, default=PROJECT_ROOT)
+    parser.add_argument("--dataset", choices=sorted(DATASETS), default=DEFAULT_DATASET)
     parser.add_argument("--knn-metadata", type=Path)
     parser.add_argument("--svm-metadata", type=Path)
     parser.add_argument("--random-forest-metadata", type=Path)
     parser.add_argument("--guardar-salida", type=Path)
     args = parser.parse_args()
+    arguments = (
+        args.project_root,
+        args.svm_metadata,
+        args.random_forest_metadata,
+        args.knn_metadata,
+        args.dataset,
+    )
     if args.guardar_salida is None:
-        compare_models(args.project_root, args.svm_metadata, args.random_forest_metadata, args.knn_metadata)
+        compare_models(*arguments)
         return
     output = StringIO()
     with redirect_stdout(output):
-        compare_models(args.project_root, args.svm_metadata, args.random_forest_metadata, args.knn_metadata)
+        compare_models(*arguments)
     report = output.getvalue()
     destination = args.project_root / args.guardar_salida
     destination.parent.mkdir(parents=True, exist_ok=True)

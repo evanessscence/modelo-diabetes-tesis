@@ -3,6 +3,9 @@
 Los transformadores se construyen sin ajustar. Deben incluirse dentro del
 pipeline del clasificador para que cada pliegue aprenda sus transformaciones
 solo a partir de sus datos de entrenamiento.
+
+Las columnas dependen de la especificación del conjunto (``src.dataset_config``).
+Sin argumento se usa el conjunto activo del proyecto (v4).
 """
 
 from __future__ import annotations
@@ -13,26 +16,26 @@ from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-from src.data_loader import PREDICTOR_COLUMNS
+from src.dataset_config import DatasetSpec, get_dataset
 
 
-NUMERIC_PREDICTORS = tuple(column for column in PREDICTOR_COLUMNS if column != "sexo")
-CATEGORICAL_PREDICTORS = ("sexo",)
-
-
-def select_predictors(data: pd.DataFrame) -> pd.DataFrame:
+def select_predictors(
+    data: pd.DataFrame, dataset: str | DatasetSpec | None = None
+) -> pd.DataFrame:
     """Selecciona el esquema de entrada y excluye identificador y etiqueta.
 
-    Los valores numéricos se convierten a ``float`` para que los faltantes
-    puedan tratarse dentro del pipeline. No se calculan estadísticas aquí.
+    En v4 también quedan fuera glucemia en ayunas y HbA1c, porque definen la
+    etiqueta. Los valores numéricos se convierten a ``float`` para que los
+    faltantes puedan tratarse dentro del pipeline. No se calculan estadísticas.
     """
 
-    missing = [column for column in PREDICTOR_COLUMNS if column not in data.columns]
+    spec = get_dataset() if dataset is None else get_dataset(dataset)
+    missing = [column for column in spec.predictor_columns if column not in data.columns]
     if missing:
         raise ValueError(f"Faltan columnas predictoras: {', '.join(missing)}")
 
-    predictors = data.loc[:, list(PREDICTOR_COLUMNS)].copy()
-    for column in NUMERIC_PREDICTORS:
+    predictors = data.loc[:, list(spec.predictor_columns)].copy()
+    for column in spec.numeric_predictors:
         try:
             predictors[column] = pd.to_numeric(predictors[column], errors="raise").astype(float)
         except (TypeError, ValueError) as error:
@@ -40,13 +43,15 @@ def select_predictors(data: pd.DataFrame) -> pd.DataFrame:
     return predictors
 
 
-def build_svm_preprocessor() -> ColumnTransformer:
-    """Construye, sin ajustar, la imputación y codificación usadas por SVM.
+def build_svm_preprocessor(dataset: str | DatasetSpec | None = None) -> ColumnTransformer:
+    """Construye, sin ajustar, la imputación y codificación comunes.
 
+    La usan KNN, SVM y Random Forest para compartir la misma representación.
     La mediana, la moda, las categorías y la escala se aprenden durante el
     ``fit`` del pipeline completo, nunca sobre el conjunto de prueba.
     """
 
+    spec = get_dataset() if dataset is None else get_dataset(dataset)
     numeric_pipeline = Pipeline(
         steps=[
             (
@@ -66,8 +71,8 @@ def build_svm_preprocessor() -> ColumnTransformer:
     )
     return ColumnTransformer(
         transformers=[
-            ("numeric", numeric_pipeline, list(NUMERIC_PREDICTORS)),
-            ("categorical", categorical_pipeline, list(CATEGORICAL_PREDICTORS)),
+            ("numeric", numeric_pipeline, list(spec.numeric_predictors)),
+            ("categorical", categorical_pipeline, list(spec.categorical_predictors)),
         ],
         remainder="drop",
         sparse_threshold=0.0,

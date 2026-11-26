@@ -1,0 +1,66 @@
+{
+  "clases": [
+    "AR",
+    "BR",
+    "MR"
+  ],
+  "n_observaciones": 7900,
+  "matriz_confusion": [
+    [
+      1315,
+      214,
+      481
+    ],
+    [
+      368,
+      2165,
+      668
+    ],
+    [
+      841,
+      935,
+      913
+    ]
+  ],
+  "exactitud": 0.5560759493670886,
+  "por_clase": {
+    "AR": {
+      "soporte": 2010,
+      "precision": 0.5209984152139461,
+      "sensibilidad": 0.654228855721393,
+      "especificidad": 0.7947368421052632,
+      "f1": 0.580061755624173,
+      "roc_auc_ovr": 0.8029473177406685
+    },
+    "BR": {
+      "soporte": 3201,
+      "precision": 0.6532890766445383,
+      "sensibilidad": 0.676351140268666,
+      "especificidad": 0.755479889338157,
+      "f1": 0.6646201074443592,
+      "roc_auc_ovr": 0.7799703340737515
+    },
+    "MR": {
+      "soporte": 2689,
+      "precision": 0.44277400581959264,
+      "sensibilidad": 0.33953142432130906,
+      "especificidad": 0.7795048934945308,
+      "f1": 0.3843401389181225,
+      "roc_auc_ovr": 0.6058019840884978
+    }
+  },
+  "promedio_macro": {
+    "precision": 0.5390204992260256,
+    "sensibilidad": 0.5567038067704561,
+    "especificidad": 0.7765738749793171,
+    "f1": 0.5430073339955516,
+    "roc_auc_ovr": 0.7295732119676392
+  },
+  "promedio_ponderado": {
+    "precision": 0.5479752469073523,
+    "sensibilidad": 0.5560759493670886,
+    "especificidad": 0.7736456755708623,
+    "f1": 0.5477042691499763
+  },
+  "brier_multiclase": 0.5643643450058549
+}

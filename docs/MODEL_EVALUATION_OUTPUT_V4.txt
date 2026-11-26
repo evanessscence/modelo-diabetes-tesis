@@ -1,0 +1,127 @@
+Conjunto: v4 (data/raw/v4dataset_NHANES_entrenamiento.csv) | Objetivo: clasificacion
+Predictores (8): edad_anios, sexo, ptog_2h_mg_dl, insulina_ayuno_uU_ml, colesterol_total_mg_dl, hdl_mg_dl, ldl_mg_dl, trigliceridos_mg_dl
+Excluidas por definir la etiqueta: glucemia_ayuno_mg_dl, hba1c_porcentaje
+Categorías: AR=alto, MR=medio, BR=bajo (clasificación operativa).
+Los tres modelos usan la misma partición, semilla y cinco pliegues estratificados.
+
+RESUMEN DE VALIDACIÓN (80 % de entrenamiento; prueba final no utilizada)
+Métrica                                   KNN              SVM    Random Forest
+-------------------------------------------------------------------------------
+Exactitud                             52.595%          55.608%          54.266%
+Precisión macro                       51.043%          53.902%          52.938%
+Sensibilidad macro                    51.408%          55.670%          53.842%
+Especificidad macro                   75.686%          77.657%          76.890%
+F1 macro                              51.000%          54.301%          53.285%
+ROC/AUC OvR macro                     70.405%          72.957%          72.580%
+Brier multiclase                     0.575723         0.564364         0.554108
+
+KNN | knn_9ab00310_7d98dec4
+Filas: 7900 | Pliegues: 5
+Hiperparámetros: {"classifier__metric": "manhattan", "classifier__n_neighbors": 15, "classifier__weights": "uniform"}
+F1 macro de búsqueda CV: 0.510057
+Probabilidades: KNeighborsClassifier.predict_proba; sin calibración
+
+Por clase (ROC/AUC uno contra el resto):
+Clase             n   Precisión     Sensib.    Especif.          F1     AUC OvR
+AR             2010    0.524053    0.509453    0.842105    0.516650    0.777638
+BR             3201    0.596226    0.691034    0.681209    0.640139    0.757647
+MR             2689    0.411002    0.341763    0.747265    0.373198    0.576858
+Macro                  0.510427    0.514083    0.756860    0.509996    0.704047
+Ponderado              0.514817    0.525949    0.744630    0.517858           —
+
+Matriz de confusión (filas reales, columnas predichas):
+Real / Pred.            AR        BR        MR
+AR                    1024       366       620
+BR                     292      2212       697
+MR                     638      1132       919
+Brier multiclase: 0.575723
+Curvas ROC completas: results/metrics/knn_9ab00310_7d98dec4_roc.csv
+
+SVM | svm_9ab00310_af8282e1
+Filas: 7900 | Pliegues: 5
+Hiperparámetros: {"estimator__classifier__C": 1.0, "estimator__classifier__class_weight": "balanced"}
+F1 macro de búsqueda CV: 0.542742
+Probabilidades: CalibratedClassifierCV con método sigmoid y pliegues internos solo del entrenamiento; ensemble=False
+
+Por clase (ROC/AUC uno contra el resto):
+Clase             n   Precisión     Sensib.    Especif.          F1     AUC OvR
+AR             2010    0.520998    0.654229    0.794737    0.580062    0.802947
+BR             3201    0.653289    0.676351    0.755480    0.664620    0.779970
+MR             2689    0.442774    0.339531    0.779505    0.384340    0.605802
+Macro                  0.539020    0.556704    0.776574    0.543007    0.729573
+Ponderado              0.547975    0.556076    0.773646    0.547704           —
+
+Matriz de confusión (filas reales, columnas predichas):
+Real / Pred.            AR        BR        MR
+AR                    1315       214       481
+BR                     368      2165       668
+MR                     841       935       913
+Brier multiclase: 0.564364
+Curvas ROC completas: results/metrics/svm_9ab00310_af8282e1_roc.csv
+
+RANDOM FOREST | random_forest_9ab00310_723376ee
+Filas: 7900 | Pliegues: 5
+Hiperparámetros: {"classifier__max_depth": null, "classifier__min_samples_leaf": 4, "classifier__min_samples_split": 2, "classifier__n_estimators": 100}
+F1 macro de búsqueda CV: 0.532774
+Probabilidades: Frecuencias de clase de RandomForestClassifier; no calibradas. Brier y ROC/AUC se reportan para describirlas, no para afirmar calibración clínica.
+
+Por clase (ROC/AUC uno contra el resto):
+Clase             n   Precisión     Sensib.    Especif.          F1     AUC OvR
+AR             2010    0.519111    0.581095    0.816299    0.548357    0.801725
+BR             3201    0.649064    0.660419    0.756757    0.654692    0.783975
+MR             2689    0.419975    0.373745    0.733640    0.395514    0.591704
+Macro                  0.529383    0.538419    0.768899    0.532854    0.725801
+Ponderado              0.538023    0.542658    0.764038    0.539418           —
+
+Matriz de confusión (filas reales, columnas predichas):
+Real / Pred.            AR        BR        MR
+AR                    1168       230       612
+BR                     311      2114       776
+MR                     771       913      1005
+Brier multiclase: 0.554108
+Curvas ROC completas: results/metrics/random_forest_9ab00310_723376ee_roc.csv
+
+Curva ROC OvR: AR (K=KNN, S=SVM, R=Random Forest, X=superposición)
+TPR 1.0 |               XXXXXXXXXX
+TPR     |          XXXXXXKK       
+TPR     |       XXXXK             
+TPR     |     XXXK                
+TPR     |    XXK                  
+TPR     |   XX                    
+TPR     |  XX                     
+TPR     | XX                      
+TPR     |RX                       
+TPR     |XS                       
+TPR 0.0 |X                        
+        +-------------------------
+         0.0                   1.0 FPR
+
+Curva ROC OvR: BR (K=KNN, S=SVM, R=Random Forest, X=superposición)
+TPR 1.0 |                 RXXXXXXX
+TPR     |           XXXXXXXX      
+TPR     |        XXXXKK           
+TPR     |     SXXXK               
+TPR     |    XXX                  
+TPR     |   XX                    
+TPR     |  XX                     
+TPR     | XX                      
+TPR     |XX                       
+TPR     |X                        
+TPR 0.0 |X                        
+        +-------------------------
+         0.0                   1.0 FPR
+
+Curva ROC OvR: MR (K=KNN, S=SVM, R=Random Forest, X=superposición)
+TPR 1.0 |                     XXXX
+TPR     |                 XXXXXK  
+TPR     |              XXXXK      
+TPR     |            XXXK         
+TPR     |         SXXXK           
+TPR     |        XXXK             
+TPR     |      SXX                
+TPR     |    SXXR                 
+TPR     |  SXXR                   
+TPR     | XXX                     
+TPR 0.0 |XX                       
+        +-------------------------
+         0.0                   1.0 FPR
