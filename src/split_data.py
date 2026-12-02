@@ -1,8 +1,11 @@
-"""Crea una partición 80/20 fija y estratificada del conjunto elegible.
+"""Crea una partición 80/20 fija y estratificada de un conjunto etiquetado.
 
 Los CSV conservan ``seqn`` para trazabilidad. Ninguna transformación se ajusta
 en este módulo; los algoritmos deben excluir ``seqn`` y usar el 20 % de prueba
 solamente después de la selección del modelo mediante validación en el 80 %.
+
+El conjunto se elige con ``--dataset`` (por defecto, v4). Las rutas de cada
+partición están definidas en ``src.dataset_config``.
 """
 
 from __future__ import annotations
@@ -13,26 +16,23 @@ import hashlib
 import io
 import json
 from collections import Counter
+from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 
+import pandas as pd
 from sklearn.model_selection import train_test_split
 
 from src.data_loader import (
     CATEGORIES,
-    CLASSIFIED_COLUMNS,
-    ELIGIBLE_PATH,
     PROJECT_ROOT,
-    assess_reference,
     read_csv,
     validate_data,
 )
+from src.dataset_config import DATASETS, DEFAULT_DATASET, DatasetSpec, get_dataset
+from src.preprocessing import select_predictors
 
 
-TRAIN_PATH = Path("data/processed/dataset_NHANES_entrenamiento.csv")
-TEST_PATH = Path("data/processed/dataset_NHANES_prueba.csv")
-MANIFEST_PATH = Path("data/processed/dataset_NHANES_particiones.csv")
-METADATA_PATH = Path("data/processed/dataset_NHANES_particiones_metadata.json")
 TEST_SIZE = 0.20
 
 
@@ -50,36 +50,48 @@ def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _validate_rows(rows: list[dict[str, str]], spec: DatasetSpec) -> None:
+    """Comprueba identificadores, etiquetas y variables de etiquetado."""
+
+    validate_data(rows, target_column=spec.target_column)
+
+    # Las formas textuales 1, 01 y 1.0 representan el mismo identificador.
+    identifiers = [int(Decimal(row["seqn"].strip())) for row in rows]
+    if len(set(identifiers)) != len(identifiers):
+        raise ValueError("El conjunto elegible contiene identificadores seqn duplicados")
+
+    # Una etiqueta definida por variables ausentes no sería verificable.
+    for row_number, row in enumerate(rows, start=2):
+        for column in spec.excluded_predictors:
+            if not row[column].strip():
+                raise ValueError(
+                    f"Falta la variable de etiquetado {column} en la fila {row_number}"
+                )
+
+
 def create_data_split(
     project_root: Path = PROJECT_ROOT,
     random_state: int = 42,
     *,
     regenerate: bool = False,
+    dataset: str | DatasetSpec = DEFAULT_DATASET,
 ) -> dict:
-    """Separa los registros definitivos y guarda conjuntos reutilizables.
+    """Separa los registros etiquetados y guarda conjuntos reutilizables.
 
     Si existen artefactos, se aceptan únicamente cuando coinciden byte por byte
     con el origen y la configuración actuales. ``regenerate=True`` permite
     reemplazar expresamente una partición anterior.
     """
 
-    source_path = project_root / ELIGIBLE_PATH
+    spec = get_dataset(dataset)
+    source_path = project_root / spec.source_path
+    if not source_path.is_file():
+        raise FileNotFoundError(f"No existe el archivo: {source_path}")
     source_sha256 = _sha256(source_path.read_bytes())
-    rows = read_csv(project_root, ELIGIBLE_PATH, CLASSIFIED_COLUMNS)
-    validate_data(rows, classified=True)
+    rows = read_csv(project_root, spec.source_path, spec.source_columns)
+    _validate_rows(rows, spec)
 
-    # Las formas textuales 1, 01 y 1.0 representan el mismo identificador.
-    identifiers = [int(Decimal(row["seqn"].strip())) for row in rows]
-    if len(set(identifiers)) != len(identifiers):
-        raise ValueError("El conjunto elegible contiene identificadores seqn duplicados")
-    if any(
-        (assessment := assess_reference(row)).category != row["categoria_riesgo"]
-        or assessment.confidence != "DEFINITIVA"
-        for row in rows
-    ):
-        raise ValueError("El conjunto elegible contiene etiquetas inconsistentes o provisionales")
-
-    labels = [row["categoria_riesgo"] for row in rows]
+    labels = [row[spec.target_column] for row in rows]
     class_counts = Counter(labels)
     if any(class_counts[category] < 2 for category in CATEGORIES):
         raise ValueError("Cada categoría requiere al menos dos registros para estratificar")
@@ -97,8 +109,8 @@ def create_data_split(
 
     train_rows = [row for index, row in enumerate(rows) if index in train_set]
     test_rows = [row for index, row in enumerate(rows) if index in test_set]
-    train_counts = Counter(row["categoria_riesgo"] for row in train_rows)
-    test_counts = Counter(row["categoria_riesgo"] for row in test_rows)
+    train_counts = Counter(row[spec.target_column] for row in train_rows)
+    test_counts = Counter(row[spec.target_column] for row in test_rows)
     if any(train_counts[category] == 0 or test_counts[category] == 0 for category in CATEGORIES):
         raise ValueError("Una categoría quedó ausente en entrenamiento o prueba")
 
@@ -107,13 +119,13 @@ def create_data_split(
         for index, row in enumerate(rows)
     ]
     artifacts = {
-        TRAIN_PATH: _csv_bytes(CLASSIFIED_COLUMNS, train_rows),
-        TEST_PATH: _csv_bytes(CLASSIFIED_COLUMNS, test_rows),
-        MANIFEST_PATH: _csv_bytes(("seqn", "conjunto"), manifest_rows),
+        spec.train_path: _csv_bytes(spec.source_columns, train_rows),
+        spec.test_path: _csv_bytes(spec.source_columns, test_rows),
+        spec.manifest_path: _csv_bytes(("seqn", "conjunto"), manifest_rows),
     }
-    metadata = {
-        "version": 1,
-        "origen": ELIGIBLE_PATH.as_posix(),
+    metadata: dict[str, object] = {
+        "version": spec.metadata_version,
+        "origen": spec.source_path.as_posix(),
         "sha256_origen": source_sha256,
         "semilla": random_state,
         "proporcion_prueba": TEST_SIZE,
@@ -127,8 +139,16 @@ def create_data_split(
         },
         "sha256_artefactos": {path.as_posix(): _sha256(content) for path, content in artifacts.items()},
     }
+    metadata.update(
+        {
+            "conjunto_datos": spec.name,
+            "variable_objetivo": spec.target_column,
+            "predictores": list(spec.predictor_columns),
+            "variables_excluidas": list(spec.excluded_predictors),
+        }
+    )
     metadata_bytes = (json.dumps(metadata, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
-    artifacts[METADATA_PATH] = metadata_bytes
+    artifacts[spec.metadata_path] = metadata_bytes
 
     existing = [path for path in artifacts if (project_root / path).exists()]
     if existing and not regenerate:
@@ -148,13 +168,67 @@ def create_data_split(
     return metadata
 
 
+@dataclass(frozen=True)
+class TrainingPartition:
+    """Datos del 80 % de entrenamiento listos para un pipeline."""
+
+    dataset: DatasetSpec
+    split_metadata: dict
+    frame: pd.DataFrame
+    predictors: pd.DataFrame
+    target: pd.Series
+    class_counts: dict[str, int]
+
+
+def load_training_partition(
+    project_root: Path = PROJECT_ROOT,
+    dataset: str | DatasetSpec = DEFAULT_DATASET,
+    *,
+    min_rows_per_class: int = 2,
+) -> TrainingPartition:
+    """Verifica la partición y carga solo el entrenamiento, nunca la prueba.
+
+    Comprueba el hash del archivo de entrenamiento contra los metadatos y que
+    ninguna variable de etiquetado haya quedado entre los predictores.
+    """
+
+    spec = get_dataset(dataset)
+    split_metadata = create_data_split(project_root, dataset=spec)
+    training_path = project_root / spec.train_path
+    expected_hash = split_metadata["sha256_artefactos"][spec.train_path.as_posix()]
+    if _sha256(training_path.read_bytes()) != expected_hash:
+        raise ValueError("El conjunto de entrenamiento no coincide con sus metadatos")
+    frame = pd.read_csv(
+        training_path,
+        sep=";",
+        encoding="utf-8",
+        dtype={"seqn": "string", spec.target_column: "string", "sexo": "string"},
+    )
+    if len(frame) != split_metadata["entrenamiento"]:
+        raise ValueError("El conjunto de entrenamiento no coincide con el manifiesto")
+    predictors = select_predictors(frame, spec)
+    leaked = set(predictors.columns) & (set(spec.excluded_predictors) | {"seqn", spec.target_column})
+    if leaked:
+        raise RuntimeError(f"Columnas no permitidas entre los predictores: {sorted(leaked)}")
+    target = frame[spec.target_column].astype(str)
+    counts = dict(Counter(target))
+    if set(counts) != set(CATEGORIES) or min(counts.values()) < min_rows_per_class:
+        raise ValueError(
+            f"Se requieren las tres clases y al menos {min_rows_per_class} filas por clase"
+        )
+    return TrainingPartition(spec, split_metadata, frame, predictors, target, counts)
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Crea particiones 80/20 del conjunto NHANES elegible")
+    parser = argparse.ArgumentParser(description="Crea particiones 80/20 de un conjunto NHANES")
     parser.add_argument("--project-root", type=Path, default=PROJECT_ROOT)
+    parser.add_argument("--dataset", choices=sorted(DATASETS), default=DEFAULT_DATASET)
     parser.add_argument("--random-state", type=int, default=42)
     parser.add_argument("--regenerate", action="store_true")
     args = parser.parse_args()
-    result = create_data_split(args.project_root, args.random_state, regenerate=args.regenerate)
+    result = create_data_split(
+        args.project_root, args.random_state, regenerate=args.regenerate, dataset=args.dataset
+    )
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

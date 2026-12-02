@@ -1,33 +1,38 @@
 """Entrena y evalúa SVM usando únicamente el 80 % de entrenamiento.
 
-El 20 % de prueba final permanece reservado para la comparación posterior de
-KNN, SVM y Random Forest. Las métricas aquí provienen de validación cruzada.
+Este script no consulta la prueba final. Las métricas aquí provienen de
+validación cruzada; la evaluación guardada del SVM del release es independiente.
 """
 
 from __future__ import annotations
 
 import argparse
-import csv
 import hashlib
 import json
 import platform
-from collections import Counter
 from pathlib import Path
 
 import joblib
-import numpy as np
 import pandas as pd
 import sklearn
-from sklearn.base import clone
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.model_selection import GridSearchCV
 from sklearn.pipeline import Pipeline
 from sklearn.svm import SVC
 
-from src.data_loader import CATEGORIES, PROJECT_ROOT
-from src.evaluation import evaluate_multiclass, make_stratified_cv, roc_curve_rows
-from src.preprocessing import build_svm_preprocessor, select_predictors
-from src.split_data import TRAIN_PATH, create_data_split
+from src.candidates import file_sha256
+from src.data_loader import PROJECT_ROOT
+from src.dataset_config import DATASETS, DEFAULT_DATASET, DatasetSpec
+from src.evaluation import (
+    evaluate_multiclass,
+    make_stratified_cv,
+    out_of_fold_predictions,
+    roc_curve_rows,
+    write_confusion_csv,
+    write_roc_csv,
+)
+from src.preprocessing import build_svm_preprocessor
+from src.split_data import load_training_partition
 
 
 CV_FOLDS = 5
@@ -43,7 +48,13 @@ def _implementation_hash() -> str:
     """Resume el código que determina la partición, el pipeline y las métricas."""
 
     digest = hashlib.sha256()
-    for filename in ("split_data.py", "preprocessing.py", "evaluation.py", "train_svm.py"):
+    for filename in (
+        "dataset_config.py",
+        "split_data.py",
+        "preprocessing.py",
+        "evaluation.py",
+        "train_svm.py",
+    ):
         source = Path(__file__).with_name(filename)
         digest.update(filename.encode("utf-8"))
         digest.update(source.read_bytes())
@@ -74,75 +85,19 @@ def _run_id(source_hash: str, training_hash: str, code_hash: str, random_state: 
     return f"svm_{source_hash[:8]}_{config_hash}"
 
 
-def _out_of_fold_predictions(
-    pipeline: CalibratedClassifierCV,
-    predictors: pd.DataFrame,
-    target: pd.Series,
-    classes: list[str],
-    random_state: int,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Predice cada fila desde un modelo ajustado en los otros pliegues."""
-
-    predicted = np.empty(len(target), dtype=object)
-    probabilities = np.empty((len(target), len(classes)), dtype=float)
-    covered = np.zeros(len(target), dtype=bool)
-    cv = make_stratified_cv(random_state=random_state, n_splits=CV_FOLDS)
-    for train_indices, validation_indices in cv.split(predictors, target):
-        fold_model = clone(pipeline)
-        fold_model.fit(predictors.iloc[train_indices], target.iloc[train_indices])
-        if list(fold_model.classes_) != classes:
-            raise RuntimeError("Las clases cambiaron entre pliegues de validación")
-        predicted[validation_indices] = fold_model.predict(predictors.iloc[validation_indices])
-        probabilities[validation_indices] = fold_model.predict_proba(
-            predictors.iloc[validation_indices]
-        )
-        covered[validation_indices] = True
-    if not covered.all():
-        raise RuntimeError("La validación cruzada dejó observaciones sin evaluar")
-    return predicted, probabilities
-
-
-def _write_confusion(path: Path, classes: list[str], matrix: list[list[int]]) -> None:
-    with path.open("w", encoding="utf-8", newline="") as target:
-        writer = csv.writer(target, delimiter=";")
-        writer.writerow(["clase_real"] + [f"predicho_{category}" for category in classes])
-        for category, counts in zip(classes, matrix, strict=True):
-            writer.writerow([category] + counts)
-
-
-def _write_roc(path: Path, rows: list[dict[str, object]]) -> None:
-    with path.open("w", encoding="utf-8", newline="") as target:
-        writer = csv.DictWriter(
-            target,
-            fieldnames=("categoria", "fpr", "tpr", "umbral"),
-            delimiter=";",
-        )
-        writer.writeheader()
-        writer.writerows(rows)
-
-
-def train_svm(project_root: Path = PROJECT_ROOT) -> dict[str, object]:
+def train_svm(
+    project_root: Path = PROJECT_ROOT, dataset: str | DatasetSpec = DEFAULT_DATASET
+) -> dict[str, object]:
     """Ajusta SVM, conserva el pipeline y reporta validación dentro del 80 %."""
 
-    split_metadata = create_data_split(project_root)
+    partition = load_training_partition(project_root, dataset, min_rows_per_class=CV_FOLDS)
+    spec, split_metadata = partition.dataset, partition.split_metadata
     random_state = int(split_metadata["semilla"])
-    training = pd.read_csv(
-        project_root / TRAIN_PATH,
-        sep=";",
-        encoding="utf-8",
-        dtype={"seqn": "string", "categoria_riesgo": "string", "sexo": "string"},
-    )
-    if len(training) != split_metadata["entrenamiento"]:
-        raise ValueError("El conjunto de entrenamiento no coincide con el manifiesto")
-    predictors = select_predictors(training)
-    target = training["categoria_riesgo"].astype(str)
-    counts = Counter(target)
-    if set(counts) != set(CATEGORIES) or min(counts.values()) < CV_FOLDS:
-        raise ValueError("Se requieren las tres clases y al menos cinco filas por clase")
+    predictors, target = partition.predictors, partition.target
 
     base_pipeline = Pipeline(
         steps=[
-            ("preprocessing", build_svm_preprocessor()),
+            ("preprocessing", build_svm_preprocessor(spec)),
             (
                 "classifier",
                 SVC(kernel="rbf", gamma="scale"),
@@ -168,13 +123,17 @@ def train_svm(project_root: Path = PROJECT_ROOT) -> dict[str, object]:
     search.fit(predictors, target)
 
     classes = list(search.best_estimator_.classes_)
-    predicted, probabilities = _out_of_fold_predictions(
-        search.best_estimator_, predictors, target, classes, random_state
+    predicted, probabilities, _ = out_of_fold_predictions(
+        search.best_estimator_,
+        predictors,
+        target,
+        classes,
+        make_stratified_cv(random_state=random_state, n_splits=CV_FOLDS),
     )
     metrics = evaluate_multiclass(target.to_numpy(), predicted, probabilities, classes)
     curves = roc_curve_rows(target.to_numpy(), probabilities, classes)
 
-    training_hash = split_metadata["sha256_artefactos"][TRAIN_PATH.as_posix()]
+    training_hash = split_metadata["sha256_artefactos"][spec.train_path.as_posix()]
     code_hash = _implementation_hash()
     run_id = _run_id(split_metadata["sha256_origen"], training_hash, code_hash, random_state)
     metrics_dir = project_root / "results/metrics"
@@ -200,8 +159,8 @@ def train_svm(project_root: Path = PROJECT_ROOT) -> dict[str, object]:
     ]
     grid_results.to_csv(results_path, sep=";", index=False, encoding="utf-8")
     metrics_path.write_text(json.dumps(metrics, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    _write_confusion(confusion_path, classes, metrics["matriz_confusion"])
-    _write_roc(roc_path, curves)
+    write_confusion_csv(confusion_path, classes, metrics["matriz_confusion"])
+    write_roc_csv(roc_path, curves)
     joblib.dump(search.best_estimator_, model_path)
 
     metadata: dict[str, object] = {
@@ -209,12 +168,18 @@ def train_svm(project_root: Path = PROJECT_ROOT) -> dict[str, object]:
         "algoritmo": "SVC",
         "estado": "candidato",
         "modelo": model_path.relative_to(project_root).as_posix(),
+        "sha256_modelo": file_sha256(model_path),
+        "conjunto_datos": spec.name,
+        "origen": spec.source_path.as_posix(),
+        "variable_objetivo": spec.target_column,
+        "predictores": list(spec.predictor_columns),
+        "variables_excluidas": list(spec.excluded_predictors),
         "sha256_conjunto_elegible": split_metadata["sha256_origen"],
         "sha256_entrenamiento": training_hash,
         "sha256_implementacion": code_hash,
         "semilla": random_state,
-        "filas_entrenamiento": len(training),
-        "conteos_clase_entrenamiento": dict(counts),
+        "filas_entrenamiento": len(partition.frame),
+        "conteos_clase_entrenamiento": partition.class_counts,
         "pliegues_validacion": CV_FOLDS,
         "pliegues_calibracion": CALIBRATION_FOLDS,
         "metrica_seleccion": PRIMARY_METRIC,
@@ -250,8 +215,9 @@ def train_svm(project_root: Path = PROJECT_ROOT) -> dict[str, object]:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Entrena SVM sin consultar el conjunto de prueba")
     parser.add_argument("--project-root", type=Path, default=PROJECT_ROOT)
+    parser.add_argument("--dataset", choices=sorted(DATASETS), default=DEFAULT_DATASET)
     args = parser.parse_args()
-    metadata = train_svm(args.project_root)
+    metadata = train_svm(args.project_root, args.dataset)
     print(json.dumps(metadata, ensure_ascii=False, indent=2))
 
 

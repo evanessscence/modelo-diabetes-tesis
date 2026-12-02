@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import csv
 from collections.abc import Sequence
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from sklearn.base import clone
 from sklearn.metrics import (
     accuracy_score,
     confusion_matrix,
+    f1_score,
     precision_recall_fscore_support,
     roc_auc_score,
     roc_curve,
@@ -29,6 +33,68 @@ def make_stratified_cv(
     return StratifiedKFold(
         n_splits=n_splits, shuffle=True, random_state=random_state
     )
+
+
+def out_of_fold_predictions(
+    model,
+    predictors: pd.DataFrame,
+    target: pd.Series,
+    classes: Sequence[str],
+    cv: StratifiedKFold,
+) -> tuple[np.ndarray, np.ndarray, list[float]]:
+    """Predice cada fila con una copia del modelo ajustada en los otros pliegues.
+
+    Cada copia se ajusta desde cero con ``clone``; imputación y escalado se
+    aprenden solo con las filas de entrenamiento del pliegue. Devuelve las
+    categorías, las probabilidades en el orden de ``classes`` y el F1 macro
+    de cada pliegue.
+    """
+
+    class_order = list(classes)
+    predicted = np.empty(len(target), dtype=object)
+    probabilities = np.empty((len(target), len(class_order)), dtype=float)
+    covered = np.zeros(len(target), dtype=bool)
+    fold_scores: list[float] = []
+    for train_indices, validation_indices in cv.split(predictors, target):
+        fold_model = clone(model)
+        fold_model.fit(predictors.iloc[train_indices], target.iloc[train_indices])
+        if list(fold_model.classes_) != class_order:
+            raise RuntimeError("Las clases cambiaron entre pliegues de validación")
+        fold_predictions = fold_model.predict(predictors.iloc[validation_indices])
+        predicted[validation_indices] = fold_predictions
+        probabilities[validation_indices] = fold_model.predict_proba(
+            predictors.iloc[validation_indices]
+        )
+        fold_scores.append(
+            float(f1_score(target.iloc[validation_indices], fold_predictions, average="macro"))
+        )
+        covered[validation_indices] = True
+    if not covered.all():
+        raise RuntimeError("La validación cruzada dejó observaciones sin evaluar")
+    return predicted, probabilities, fold_scores
+
+
+def write_confusion_csv(path: Path, classes: Sequence[str], matrix: list[list[int]]) -> None:
+    """Guarda la matriz de confusión con filas reales y columnas predichas."""
+
+    with path.open("w", encoding="utf-8", newline="") as target:
+        writer = csv.writer(target, delimiter=";")
+        writer.writerow(["clase_real"] + [f"predicho_{category}" for category in classes])
+        for category, counts in zip(classes, matrix, strict=True):
+            writer.writerow([category] + counts)
+
+
+def write_roc_csv(path: Path, rows: list[dict]) -> None:
+    """Guarda los puntos ROC uno contra el resto de cada categoría."""
+
+    with path.open("w", encoding="utf-8", newline="") as target:
+        writer = csv.DictWriter(
+            target,
+            fieldnames=("categoria", "fpr", "tpr", "umbral"),
+            delimiter=";",
+        )
+        writer.writeheader()
+        writer.writerows(rows)
 
 
 def _validated_inputs(

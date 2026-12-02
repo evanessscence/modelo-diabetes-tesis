@@ -1,0 +1,48 @@
+{
+  "version": 2,
+  "origen": "data/raw/v4dataset_NHANES_entrenamiento.csv",
+  "sha256_origen": "9ab0031027cb802e60f3b69e5b1c92bd4eaefa0265c7461205104a87563c1729",
+  "semilla": 42,
+  "proporcion_prueba": 0.2,
+  "total": 9876,
+  "entrenamiento": 7900,
+  "prueba": 1976,
+  "conteos_clase": {
+    "total": {
+      "AR": 2512,
+      "MR": 3362,
+      "BR": 4002
+    },
+    "entrenamiento": {
+      "AR": 2010,
+      "MR": 2689,
+      "BR": 3201
+    },
+    "prueba": {
+      "AR": 502,
+      "MR": 673,
+      "BR": 801
+    }
+  },
+  "sha256_artefactos": {
+    "data/processed/v4_NHANES_entrenamiento.csv": "5deaef245b04a5af1f9f510537b6fde9cca7632cd7b504371904e3fdb671b482",
+    "data/processed/v4_NHANES_prueba.csv": "dbbf5ef0f923d4bf8e150956ddc72b43dcaab8facb4d75e932b65b5375349812",
+    "data/processed/v4_NHANES_particiones.csv": "da46dc0f1ab3144f27f2e4e5c0c409761d4a6b443dff35668a8adf390ff98397"
+  },
+  "conjunto_datos": "v4",
+  "variable_objetivo": "clasificacion",
+  "predictores": [
+    "edad_anios",
+    "sexo",
+    "ptog_2h_mg_dl",
+    "insulina_ayuno_uU_ml",
+    "colesterol_total_mg_dl",
+    "hdl_mg_dl",
+    "ldl_mg_dl",
+    "trigliceridos_mg_dl"
+  ],
+  "variables_excluidas": [
+    "glucemia_ayuno_mg_dl",
+    "hba1c_porcentaje"
+  ]
+}

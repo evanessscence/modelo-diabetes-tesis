@@ -1,0 +1,221 @@
+{
+  "clases": [
+    "AR",
+    "MR",
+    "BR"
+  ],
+  "n_observaciones": 1976,
+  "matriz_confusion": [
+    [
+      322,
+      134,
+      46
+    ],
+    [
+      217,
+      249,
+      207
+    ],
+    [
+      93,
+      187,
+      521
+    ]
+  ],
+  "exactitud": 0.5526315789473685,
+  "por_clase": {
+    "AR": {
+      "soporte": 502,
+      "precision": 0.509493670886076,
+      "sensibilidad": 0.6414342629482072,
+      "especificidad": 0.7896879240162822,
+      "f1": 0.5679012345679012,
+      "roc_auc_ovr": 0.8030631882240374
+    },
+    "MR": {
+      "soporte": 673,
+      "precision": 0.4368421052631579,
+      "sensibilidad": 0.3699851411589896,
+      "especificidad": 0.7536454336147352,
+      "f1": 0.4006436041834272,
+      "roc_auc_ovr": 0.6194848098855197
+    },
+    "BR": {
+      "soporte": 801,
+      "precision": 0.6731266149870802,
+      "sensibilidad": 0.6504369538077404,
+      "especificidad": 0.7846808510638298,
+      "f1": 0.6615873015873016,
+      "roc_auc_ovr": 0.7942454910085797
+    }
+  },
+  "promedio_macro": {
+    "precision": 0.539820797045438,
+    "sensibilidad": 0.553952119304979,
+    "especificidad": 0.7760047362316157,
+    "f1": 0.5433773801128767,
+    "roc_auc_ovr": 0.7389311630393789
+  },
+  "promedio_ponderado": {
+    "precision": 0.5510804545706309,
+    "sensibilidad": 0.5526315789473685,
+    "especificidad": 0.7753826297474787,
+    "f1": 0.5489124463258915,
+    "roc_auc_ovr": 0.7369643906069301
+  },
+  "brier_multiclase": 0.5646284772336754,
+  "id_experimento": "svm_9ab00310_af8282e1",
+  "conjunto_prueba_evaluado": true,
+  "fecha_evaluacion": "2026-11-26T11:18:15-06:00",
+  "versiones": {
+    "python": "3.11.18",
+    "pandas": "3.1.0",
+    "scikit_learn": "1.9.1"
+  },
+  "verificaciones": {
+    "sha256_modelo": "c990ebe10145ba0e343b96d255c484b02d73bff400fbadea3f0f5c9ad83ecd6d",
+    "sha256_prueba": "dbbf5ef0f923d4bf8e150956ddc72b43dcaab8facb4d75e932b65b5375349812",
+    "sha256_entrenamiento": "5deaef245b04a5af1f9f510537b6fde9cca7632cd7b504371904e3fdb671b482",
+    "seqn_compartidos": 0,
+    "predictores": [
+      "edad_anios",
+      "sexo",
+      "ptog_2h_mg_dl",
+      "insulina_ayuno_uU_ml",
+      "colesterol_total_mg_dl",
+      "hdl_mg_dl",
+      "ldl_mg_dl",
+      "trigliceridos_mg_dl"
+    ],
+    "clases_modelo": [
+      "AR",
+      "BR",
+      "MR"
+    ],
+    "sha256_metadatos_originales": "f980508d34cb7e4bedd7f2938cf7907fd5a19aabb5f6e94cf2a8a0307f6233b3",
+    "sha256_metadatos_particion": "71a56ef10eca10f208d4d2334f049d4c995432ffb7ef609099aa803eb6d880a3",
+    "sha256_validacion": "555d99a839bf8fe5bfeb869282e0fd1a9028df921020d741fcf394b0a5a5a227"
+  },
+  "bootstrap": {
+    "repeticiones": 1000,
+    "semilla": 42,
+    "nivel_confianza": 0.95,
+    "metodo": "Percentiles 2.5/97.5, interpolación lineal; estratificado por clase real",
+    "generador": "numpy.random.default_rng (PCG64)",
+    "version_numpy": "2.4.6",
+    "intervalos": {
+      "exactitud": {
+        "estimacion": 0.5526315789473685,
+        "limite_inferior": 0.5313638663967611,
+        "limite_superior": 0.5743927125506073
+      },
+      "f1_macro": {
+        "estimacion": 0.5433773801128767,
+        "limite_inferior": 0.5219653830445756,
+        "limite_superior": 0.5652939099456785
+      },
+      "roc_auc_ovr_macro": {
+        "estimacion": 0.7389311630393789,
+        "limite_inferior": 0.7226391059934164,
+        "limite_superior": 0.7544839862593102
+      },
+      "brier_multiclase": {
+        "estimacion": 0.5646284772336754,
+        "limite_inferior": 0.5513329049977995,
+        "limite_superior": 0.5775141717698761
+      },
+      "sensibilidad_ar": {
+        "estimacion": 0.6414342629482072,
+        "limite_inferior": 0.601593625498008,
+        "limite_superior": 0.6852589641434262
+      }
+    }
+  },
+  "subgrupos_ptog": {
+    "medida": {
+      "n_observaciones": 711,
+      "conteos_clase": {
+        "AR": 166,
+        "MR": 244,
+        "BR": 301
+      },
+      "f1_macro": 0.5538337079002557,
+      "roc_auc_ovr_macro": 0.7509856230677022,
+      "sensibilidad_ar": 0.6686746987951807,
+      "clases_ausentes": []
+    },
+    "imputada": {
+      "n_observaciones": 1265,
+      "conteos_clase": {
+        "AR": 336,
+        "MR": 429,
+        "BR": 500
+      },
+      "f1_macro": 0.5384739963372297,
+      "roc_auc_ovr_macro": 0.7326543149695043,
+      "sensibilidad_ar": 0.6279761904761905,
+      "clases_ausentes": []
+    }
+  },
+  "archivos": {
+    "txt": "results/metrics/svm_9ab00310_af8282e1_test.txt",
+    "json": "results/metrics/svm_9ab00310_af8282e1_test.json",
+    "confusion": "results/metrics/svm_9ab00310_af8282e1_test_confusion.csv",
+    "roc": "results/metrics/svm_9ab00310_af8282e1_test_roc.csv",
+    "metadata": "results/metrics/svm_9ab00310_af8282e1_test_metadata.json"
+  },
+  "errores_extremos": {
+    "AR estimados como BR": {
+      "n": 46,
+      "denominador": 502,
+      "proporcion": 0.09163346613545817
+    },
+    "BR estimados como AR": {
+      "n": 93,
+      "denominador": 801,
+      "proporcion": 0.11610486891385768
+    }
+  },
+  "comparacion_validacion": {
+    "exactitud": {
+      "validacion": 0.5560759493670886,
+      "prueba": 0.5526315789473685,
+      "diferencia": -0.003444370419720122
+    },
+    "f1_macro": {
+      "validacion": 0.5430073339955516,
+      "prueba": 0.5433773801128767,
+      "diferencia": 0.00037004611732516235
+    },
+    "roc_auc_ovr_macro": {
+      "validacion": 0.7295732119676392,
+      "prueba": 0.7389311630393789,
+      "diferencia": 0.009357951071739645
+    },
+    "brier_multiclase": {
+      "validacion": 0.5643643450058549,
+      "prueba": 0.5646284772336754,
+      "diferencia": 0.0002641322278205127
+    },
+    "sensibilidad_ar": {
+      "validacion": 0.654228855721393,
+      "prueba": 0.6414342629482072,
+      "diferencia": -0.012794592773185842
+    }
+  },
+  "notas": [
+    "Orden de presentación AR, MR, BR; el modelo y la validación usan AR, BR, MR. Se reordenaron únicamente las columnas de probabilidades para calcular y presentar las métricas.",
+    "Porcentajes con 3 decimales; AUC y Brier con 6. El resumen v4 mostraba AUC como porcentaje y las métricas por clase como proporciones; aquí se aplica el formato solicitado.",
+    "Métricas calculadas con evaluate_multiclass. Brier: media de la suma de los tres errores cuadráticos por fila, sin dividir entre tres. Precisión/F1 indefinidos: zero_division=0.",
+    "El AUC ponderado amplía la salida original: promedio de los AUC OvR por clase ponderado por el soporte real. Los demás promedios conservan la función común.",
+    "IC del 95 %: bootstrap estratificado por clase real con reemplazo, tamaños de clase fijos, 1000 repeticiones, semilla 42, numpy.random.default_rng (PCG64), percentiles 2.5/97.5 con interpolación lineal. Se remuestrean conjuntamente etiquetas, predicciones y probabilidades ya calculadas; no se reajusta el modelo.",
+    "Los IC describen el remuestreo de la prueba con el modelo fijo; no incluyen variabilidad del entrenamiento ni de la selección de hiperparámetros.",
+    "PTOG medida/imputada se determina por el faltante original en el CSV de prueba. Las predicciones de ambos subgrupos son subconjuntos de la única evaluación.",
+    "La comparación utiliza los valores sin redondear del JSON de validación interna; diferencia = prueba menos validación. p.p. significa puntos porcentuales.",
+    "La documentación general conserva el escenario anterior; esta evaluación sigue v4 y las etiquetas existentes, sin redefinirlas.",
+    "Una llamada explícita a predict y una a predict_proba del SVM guardado. Sin entrenamiento, recalibración ni cambios de umbrales, hiperparámetros o preprocesamiento.",
+    "La copia de metadatos se guarda en results/metrics para no duplicar candidatos; conserva las versiones de entrenamiento y añade fecha y versiones de evaluación. Las salidas existentes bloquean una nueva ejecución.",
+    "PTOG medida: soporte mínimo por clase = 166; AR=166, MR=244, BR=301. No se fijó un umbral adicional para denominar una clase pequeña.",
+    "PTOG imputada: soporte mínimo por clase = 336; AR=336, MR=429, BR=500. No se fijó un umbral adicional para denominar una clase pequeña."
+  ]
+}

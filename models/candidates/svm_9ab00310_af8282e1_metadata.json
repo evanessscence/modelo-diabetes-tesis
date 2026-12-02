@@ -1,0 +1,56 @@
+{
+  "id_experimento": "svm_9ab00310_af8282e1",
+  "algoritmo": "SVC",
+  "estado": "candidato",
+  "modelo": "models/candidates/svm_9ab00310_af8282e1.joblib",
+  "sha256_modelo": "c990ebe10145ba0e343b96d255c484b02d73bff400fbadea3f0f5c9ad83ecd6d",
+  "conjunto_datos": "v4",
+  "origen": "data/raw/v4dataset_NHANES_entrenamiento.csv",
+  "variable_objetivo": "clasificacion",
+  "predictores": [
+    "edad_anios",
+    "sexo",
+    "ptog_2h_mg_dl",
+    "insulina_ayuno_uU_ml",
+    "colesterol_total_mg_dl",
+    "hdl_mg_dl",
+    "ldl_mg_dl",
+    "trigliceridos_mg_dl"
+  ],
+  "variables_excluidas": [
+    "glucemia_ayuno_mg_dl",
+    "hba1c_porcentaje"
+  ],
+  "sha256_conjunto_elegible": "9ab0031027cb802e60f3b69e5b1c92bd4eaefa0265c7461205104a87563c1729",
+  "sha256_entrenamiento": "5deaef245b04a5af1f9f510537b6fde9cca7632cd7b504371904e3fdb671b482",
+  "sha256_implementacion": "3d17edf37847f555d503549b086009ea073632f3be3a74fa63ee8cb8e59a770e",
+  "semilla": 42,
+  "filas_entrenamiento": 7900,
+  "conteos_clase_entrenamiento": {
+    "MR": 2689,
+    "AR": 2010,
+    "BR": 3201
+  },
+  "pliegues_validacion": 5,
+  "pliegues_calibracion": 3,
+  "metrica_seleccion": "f1_macro",
+  "mejores_parametros": {
+    "estimator__classifier__C": 1.0,
+    "estimator__classifier__class_weight": "balanced"
+  },
+  "mejor_f1_macro_cv": 0.5427423676321783,
+  "probabilidades": "CalibratedClassifierCV con método sigmoid y pliegues internos solo del entrenamiento; ensemble=False",
+  "evaluacion": "Predicciones fuera de pliegue con parámetros elegidos sobre el mismo 80 %. Pueden ser optimistas; no constituyen evaluación final.",
+  "conjunto_prueba_evaluado": false,
+  "resultados": {
+    "busqueda_cv": "results/metrics/svm_9ab00310_af8282e1_grid.csv",
+    "metricas_validacion": "results/metrics/svm_9ab00310_af8282e1_validation.json",
+    "matriz_confusion": "results/metrics/svm_9ab00310_af8282e1_confusion.csv",
+    "curvas_roc": "results/metrics/svm_9ab00310_af8282e1_roc.csv"
+  },
+  "versiones": {
+    "python": "3.11.18",
+    "pandas": "3.1.0",
+    "scikit_learn": "1.9.1"
+  }
+}
