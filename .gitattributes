@@ -1,0 +1,14 @@
+# Conservar los bytes auditados: estos archivos tienen hashes registrados.
+data/** -text whitespace=cr-at-eol
+models/** -text whitespace=cr-at-eol
+results/** -text whitespace=cr-at-eol
+# Los espacios del gráfico ASCII forman parte del informe histórico.
+docs/MODEL_EVALUATION_OUTPUT_V4.txt -text -whitespace
+
+# Código y documentación independientes de la plataforma.
+*.py text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+configs/*.json text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf

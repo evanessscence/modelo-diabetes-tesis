@@ -1,28 +1,28 @@
-
-# Python
+# Python y pruebas locales
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .ipynb_checkpoints/
+.coverage
+htmlcov/
 
-# Entornos virtuales
+# Entornos y configuración privada
 .venv/
 venv/
 env/
-
-# Configuración local
 .env
 .env.*
 !.env.example
 .vscode/
 
+# Datos privados: únicamente NHANES público forma parte de la entrega
+data/private/
+data/external/
+data/raw/*.xlsx
+data/raw/*.xls
 
-
-# Artefactos de modelos
-
-
-
-# Archivos temporales
+# Temporales
 *.log
 .DS_Store
 Thumbs.db
+experiments/

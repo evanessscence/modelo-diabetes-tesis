@@ -1,0 +1,95 @@
+EVALUACIÓN FINAL DE PRUEBA — SVM v4
+Modelo: svm_9ab00310_af8282e1
+Fecha: 2026-11-26T11:18:15-06:00 (America/Guatemala)
+Conjunto: v4 | Objetivo: clasificacion | Categorías: AR=alto, MR=medio, BR=bajo
+Entrenamiento: 7900 | Prueba: 1976 | Partición: 80/20, semilla 42
+Predictores (8): edad_anios, sexo, ptog_2h_mg_dl, insulina_ayuno_uU_ml, colesterol_total_mg_dl, hdl_mg_dl, ldl_mg_dl, trigliceridos_mg_dl
+Excluidas de la entrada: glucemia_ayuno_mg_dl, hba1c_porcentaje, seqn, clasificacion
+SVC: kernel=rbf, gamma=scale, C=1.0, class_weight=balanced
+Calibración guardada: sigmoid, 3 pliegues internos, ensemble=False
+Versiones: python=3.11.18, pandas=3.1.0, scikit_learn=1.9.1
+
+VERIFICACIONES PREVIAS
+SHA-256 del modelo: c990ebe10145ba0e343b96d255c484b02d73bff400fbadea3f0f5c9ad83ecd6d (coincide)
+SHA-256 de prueba: dbbf5ef0f923d4bf8e150956ddc72b43dcaab8facb4d75e932b65b5375349812 (coincide)
+SHA-256 de entrenamiento: 5deaef245b04a5af1f9f510537b6fde9cca7632cd7b504371904e3fdb671b482 (coincide)
+seqn compartidos: 0
+Predictores y orden coinciden con entrenamiento, metadatos y modelo: sí
+
+MÉTRICAS GENERALES
+Métrica                               Prueba
+--------------------------------------------
+Exactitud                            55.263%
+Precisión macro                      53.982%
+Sensibilidad macro                   55.395%
+Especificidad macro                  77.600%
+F1 macro                             54.338%
+AUC OvR macro                       0.738931
+Brier multiclase                    0.564628
+
+POR CLASE Y PROMEDIOS (AUC uno contra el resto)
+Clase             n   Precisión     Sensib.    Especif.          F1     AUC OvR
+-------------------------------------------------------------------------------
+AR              502     50.949%     64.143%     78.969%     56.790%    0.803063
+MR              673     43.684%     36.999%     75.365%     40.064%    0.619485
+BR              801     67.313%     65.044%     78.468%     66.159%    0.794245
+Macro                   53.982%     55.395%     77.600%     54.338%    0.738931
+Ponderado               55.108%     55.263%     77.538%     54.891%    0.736964
+
+MATRIZ DE CONFUSIÓN (filas reales, columnas predichas)
+Real / Pred.            AR        MR        BR
+AR                     322       134        46
+MR                     217       249       207
+BR                      93       187       521
+
+PROPORCIONES DE ERRORES ENTRE AR Y BR
+AR estimados como BR: 46 / 502 = 9.163%
+BR estimados como AR: 93 / 801 = 11.610%
+
+INTERVALOS DE CONFIANZA DEL 95 %
+Bootstrap estratificado: 1000 repeticiones, semilla 42; modelo fijo.
+Métrica                      Estimación   Límite inferior   Límite superior
+---------------------------------------------------------------------------
+Exactitud                       55.263%           53.136%           57.439%
+F1 macro                        54.338%           52.197%           56.529%
+AUC OvR macro                  0.738931          0.722639          0.754484
+Brier multiclase               0.564628          0.551333          0.577514
+Sensibilidad AR                 64.143%           60.159%           68.526%
+
+SUBGRUPOS SEGÚN PTOG ORIGINAL
+PTOG              n     AR     MR     BR     F1 macro    AUC macro    Sensib. AR
+--------------------------------------------------------------------------------
+Medida          711    166    244    301      55.383%     0.750986       66.867%
+Imputada       1265    336    429    500      53.847%     0.732654       62.798%
+
+VALIDACIÓN INTERNA FRENTE A PRUEBA
+Validación: predicciones fuera de pliegue sobre el 80 % de entrenamiento.
+Métrica                      Validación        Prueba       Diferencia
+----------------------------------------------------------------------
+Exactitud                       55.608%       55.263%      -0.344 p.p.
+F1 macro                        54.301%       54.338%      +0.037 p.p.
+AUC OvR macro                  0.729573      0.738931        +0.009358
+Brier multiclase               0.564364      0.564628        +0.000264
+Sensibilidad AR                 65.423%       64.143%      -1.279 p.p.
+
+ARCHIVOS GENERADOS
+results/metrics/svm_9ab00310_af8282e1_test.txt
+results/metrics/svm_9ab00310_af8282e1_test.json
+results/metrics/svm_9ab00310_af8282e1_test_confusion.csv
+results/metrics/svm_9ab00310_af8282e1_test_roc.csv
+results/metrics/svm_9ab00310_af8282e1_test_metadata.json
+
+Notas
+1. Orden de presentación AR, MR, BR; el modelo y la validación usan AR, BR, MR. Se reordenaron únicamente las columnas de probabilidades para calcular y presentar las métricas.
+2. Porcentajes con 3 decimales; AUC y Brier con 6. El resumen v4 mostraba AUC como porcentaje y las métricas por clase como proporciones; aquí se aplica el formato solicitado.
+3. Métricas calculadas con evaluate_multiclass. Brier: media de la suma de los tres errores cuadráticos por fila, sin dividir entre tres. Precisión/F1 indefinidos: zero_division=0.
+4. El AUC ponderado amplía la salida original: promedio de los AUC OvR por clase ponderado por el soporte real. Los demás promedios conservan la función común.
+5. IC del 95 %: bootstrap estratificado por clase real con reemplazo, tamaños de clase fijos, 1000 repeticiones, semilla 42, numpy.random.default_rng (PCG64), percentiles 2.5/97.5 con interpolación lineal. Se remuestrean conjuntamente etiquetas, predicciones y probabilidades ya calculadas; no se reajusta el modelo.
+6. Los IC describen el remuestreo de la prueba con el modelo fijo; no incluyen variabilidad del entrenamiento ni de la selección de hiperparámetros.
+7. PTOG medida/imputada se determina por el faltante original en el CSV de prueba. Las predicciones de ambos subgrupos son subconjuntos de la única evaluación.
+8. La comparación utiliza los valores sin redondear del JSON de validación interna; diferencia = prueba menos validación. p.p. significa puntos porcentuales.
+9. La documentación general conserva el escenario anterior; esta evaluación sigue v4 y las etiquetas existentes, sin redefinirlas.
+10. Una llamada explícita a predict y una a predict_proba del SVM guardado. Sin entrenamiento, recalibración ni cambios de umbrales, hiperparámetros o preprocesamiento.
+11. La copia de metadatos se guarda en results/metrics para no duplicar candidatos; conserva las versiones de entrenamiento y añade fecha y versiones de evaluación. Las salidas existentes bloquean una nueva ejecución.
+12. PTOG medida: soporte mínimo por clase = 166; AR=166, MR=244, BR=301. No se fijó un umbral adicional para denominar una clase pequeña.
+13. PTOG imputada: soporte mínimo por clase = 336; AR=336, MR=429, BR=500. No se fijó un umbral adicional para denominar una clase pequeña.

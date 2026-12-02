@@ -1,19 +1,15 @@
 name: labdiabetes
 channels:
-  - defaults
+  - conda-forge
 dependencies:
   - python=3.11.18
-  - pip
-  - scikit-learn=1.9.1
-  - scipy=1.17.1
-  - openpyxl
-  - pandas=3.1.0
-  - joblib=1.6.0
   - numpy=2.4.6
-  - seaborn
-  - matplotlib
-  - uvicorn=0.52.4
-  - httpx=0.28.1
-  - fastapi=0.138.0
+  - pandas=3.1.0
+  - scipy=1.17.1
+  - scikit-learn=1.9.1
+  - joblib=1.6.0
+  - fastapi=0.162.0
   - pydantic=2.14.1
-  - pytest
+  - uvicorn=0.54.0
+  - httpx=0.28.1
+  - pytest=9.1.1

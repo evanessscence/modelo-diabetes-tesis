@@ -1,0 +1,56 @@
+{
+  "id_experimento": "knn_9ab00310_7d98dec4",
+  "algoritmo": "KNeighborsClassifier",
+  "estado": "candidato",
+  "modelo": "models/candidates/knn_9ab00310_7d98dec4.joblib",
+  "sha256_modelo": "7a9094123378d76b481642b5951d0cb0c57e764c7569dfe61089db2b6517f0ad",
+  "conjunto_datos": "v4",
+  "origen": "data/raw/v4dataset_NHANES_entrenamiento.csv",
+  "variable_objetivo": "clasificacion",
+  "predictores": [
+    "edad_anios",
+    "sexo",
+    "ptog_2h_mg_dl",
+    "insulina_ayuno_uU_ml",
+    "colesterol_total_mg_dl",
+    "hdl_mg_dl",
+    "ldl_mg_dl",
+    "trigliceridos_mg_dl"
+  ],
+  "variables_excluidas": [
+    "glucemia_ayuno_mg_dl",
+    "hba1c_porcentaje"
+  ],
+  "sha256_conjunto_elegible": "9ab0031027cb802e60f3b69e5b1c92bd4eaefa0265c7461205104a87563c1729",
+  "sha256_entrenamiento": "5deaef245b04a5af1f9f510537b6fde9cca7632cd7b504371904e3fdb671b482",
+  "sha256_implementacion": "f961ceadd9137bf156404373cb3911df05ecc39185de469a5a8975c54ba4cac2",
+  "semilla": 42,
+  "filas_entrenamiento": 7900,
+  "conteos_clase_entrenamiento": {
+    "MR": 2689,
+    "AR": 2010,
+    "BR": 3201
+  },
+  "pliegues_validacion": 5,
+  "metrica_seleccion": "f1_macro",
+  "mejores_parametros": {
+    "classifier__metric": "manhattan",
+    "classifier__n_neighbors": 15,
+    "classifier__weights": "uniform"
+  },
+  "evaluacion_realizada": true,
+  "conjunto_prueba_evaluado": false,
+  "versiones": {
+    "python": "3.11.18",
+    "pandas": "3.1.0",
+    "scikit_learn": "1.9.1"
+  },
+  "mejor_f1_macro_cv": 0.5100569418138852,
+  "probabilidades": "KNeighborsClassifier.predict_proba; sin calibración",
+  "evaluacion": "Predicciones fuera de pliegue con parámetros elegidos sobre el mismo 80 %. Pueden ser optimistas; no constituyen evaluación final.",
+  "resultados": {
+    "metricas_validacion": "results/metrics/knn_9ab00310_7d98dec4_validation.json",
+    "matriz_confusion": "results/metrics/knn_9ab00310_7d98dec4_confusion.csv",
+    "curvas_roc": "results/metrics/knn_9ab00310_7d98dec4_roc.csv"
+  }
+}

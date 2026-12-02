@@ -1,0 +1,57 @@
+{
+  "id_experimento": "random_forest_9ab00310_723376ee",
+  "algoritmo": "RandomForestClassifier",
+  "estado": "candidato",
+  "modelo": "models/candidates/random_forest_9ab00310_723376ee.joblib",
+  "sha256_modelo": "e87159a19f3ecd13c60b5ed52aa0e053660fad23e4aa5102d40e0c9c5723e2bf",
+  "conjunto_datos": "v4",
+  "origen": "data/raw/v4dataset_NHANES_entrenamiento.csv",
+  "variable_objetivo": "clasificacion",
+  "predictores": [
+    "edad_anios",
+    "sexo",
+    "ptog_2h_mg_dl",
+    "insulina_ayuno_uU_ml",
+    "colesterol_total_mg_dl",
+    "hdl_mg_dl",
+    "ldl_mg_dl",
+    "trigliceridos_mg_dl"
+  ],
+  "variables_excluidas": [
+    "glucemia_ayuno_mg_dl",
+    "hba1c_porcentaje"
+  ],
+  "sha256_conjunto_elegible": "9ab0031027cb802e60f3b69e5b1c92bd4eaefa0265c7461205104a87563c1729",
+  "sha256_entrenamiento": "5deaef245b04a5af1f9f510537b6fde9cca7632cd7b504371904e3fdb671b482",
+  "sha256_implementacion": "f50ee4396740b114884b21cb6f4c2255062399a194d451646d3e9cc5f0c86402",
+  "semilla": 42,
+  "filas_entrenamiento": 7900,
+  "conteos_clase_entrenamiento": {
+    "MR": 2689,
+    "AR": 2010,
+    "BR": 3201
+  },
+  "pliegues_validacion": 5,
+  "metrica_seleccion": "f1_macro",
+  "mejores_parametros": {
+    "classifier__max_depth": null,
+    "classifier__min_samples_leaf": 4,
+    "classifier__min_samples_split": 2,
+    "classifier__n_estimators": 100
+  },
+  "mejor_f1_macro_cv": 0.5327743239027722,
+  "probabilidades": "Frecuencias de clase de RandomForestClassifier; no calibradas. Brier y ROC/AUC se reportan para describirlas, no para afirmar calibración clínica.",
+  "evaluacion": "Predicciones fuera de pliegue con parámetros elegidos sobre el mismo 80 %. Pueden ser optimistas; no constituyen evaluación final.",
+  "conjunto_prueba_evaluado": false,
+  "resultados": {
+    "busqueda_cv": "results/metrics/random_forest_9ab00310_723376ee_grid.csv",
+    "metricas_validacion": "results/metrics/random_forest_9ab00310_723376ee_validation.json",
+    "matriz_confusion": "results/metrics/random_forest_9ab00310_723376ee_confusion.csv",
+    "curvas_roc": "results/metrics/random_forest_9ab00310_723376ee_roc.csv"
+  },
+  "versiones": {
+    "python": "3.11.18",
+    "pandas": "3.1.0",
+    "scikit_learn": "1.9.1"
+  }
+}

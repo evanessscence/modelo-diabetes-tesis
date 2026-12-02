@@ -1,0 +1,38 @@
+{
+  "estado": "seleccionado_para_integracion",
+  "conjunto_datos": "v4",
+  "id_experimento": "svm_9ab00310_af8282e1",
+  "version_modelo": "svm_9ab00310_af8282e1",
+  "algoritmo": "SVC",
+  "modelo": "models/candidates/svm_9ab00310_af8282e1.joblib",
+  "metadatos": "models/candidates/svm_9ab00310_af8282e1_metadata.json",
+  "sha256_modelo": "c990ebe10145ba0e343b96d255c484b02d73bff400fbadea3f0f5c9ad83ecd6d",
+  "sha256_metadatos": "f980508d34cb7e4bedd7f2938cf7907fd5a19aabb5f6e94cf2a8a0307f6233b3",
+  "fecha_seleccion": "2026-12-02",
+  "autoridad_seleccion": "Decisión explícita del responsable del proyecto para integrar SVM v4 en el release.",
+  "limitacion": "Este registro es posterior a la prueba de 2026-11-26 y no acredita una selección previa. No se modificaron las métricas ni se repitió la evaluación.",
+  "predictores": [
+    "edad_anios",
+    "sexo",
+    "ptog_2h_mg_dl",
+    "insulina_ayuno_uU_ml",
+    "colesterol_total_mg_dl",
+    "hdl_mg_dl",
+    "ldl_mg_dl",
+    "trigliceridos_mg_dl"
+  ],
+  "versiones": {
+    "python": "3.11.18",
+    "scikit_learn": "1.9.1",
+    "pandas": "3.1.0",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "joblib": "1.6.0"
+  },
+  "evaluacion_prueba": {
+    "metadatos": "results/metrics/svm_9ab00310_af8282e1_test_metadata.json",
+    "sha256_metadatos": "9f908c5ca3366e75e7c5f1e039eff73466c0817c53a964c05fde174c3e353b22",
+    "metricas": "results/metrics/svm_9ab00310_af8282e1_test.json",
+    "sha256_metricas": "1ecb8f93d7d6077cc0579bc6db102c62acf0672dda7112d463b5740540ad3688"
+  }
+}

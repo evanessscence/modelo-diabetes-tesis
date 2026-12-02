@@ -1,4 +1,4 @@
-"""Pruebas funcionales: entradas artificiales, sin leer datos reservados."""
+"""Contrato e integridad de API con entradas artificiales, sin evaluar datasets."""
 
 import hashlib
 import json
@@ -9,20 +9,28 @@ import numpy as np
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.pipeline import Pipeline
 
 from api.main import PROJECT_ROOT, create_app
-from api.predictor import Predictor
-from api.schemas import EstimateRequest
-from src.data_loader import PREDICTOR_COLUMNS
+from api.predictor import REGISTRY_PATH, ModelLoadError, Predictor
+from api.schemas import TECHNICAL_LIMITS
+from src.dataset_config import V4
 
 
 EXAMPLE = {
-    "edad_anios": 40, "sexo": "F", "glucemia_ayuno_mg_dl": 90,
-    "hba1c_porcentaje": 5.0, "ptog_2h_mg_dl": 110,
-    "insulina_ayuno_uU_ml": 8, "colesterol_total_mg_dl": 180,
-    "hdl_mg_dl": 55, "ldl_mg_dl": 65, "trigliceridos_mg_dl": 100,
+    "edad_anios": 40, "sexo": "F", "insulina_ayuno_uU_ml": 8,
+    "colesterol_total_mg_dl": 180, "hdl_mg_dl": 55,
+    "ldl_mg_dl": 65, "trigliceridos_mg_dl": 100,
 }
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def write_json(path, content):
+    path.write_text(json.dumps(content), encoding="utf-8")
 
 
 @pytest.fixture(scope="module")
@@ -37,7 +45,7 @@ def client(verified_predictor, monkeypatch):
         yield connection
 
 
-def test_api_matches_direct_pipeline_and_loads_once(monkeypatch, verified_predictor):
+def test_matches_saved_model_loads_once_and_never_trains(verified_predictor, monkeypatch):
     calls = []
 
     def load(root):
@@ -45,127 +53,176 @@ def test_api_matches_direct_pipeline_and_loads_once(monkeypatch, verified_predic
         return verified_predictor
 
     def forbidden(*args, **kwargs):
-        raise AssertionError("Inferencia no debe ejecutar fit")
+        raise AssertionError("La API no debe entrenar")
 
     monkeypatch.setattr(Predictor, "load", load)
     monkeypatch.setattr(Pipeline, "fit", forbidden)
-    with TestClient(create_app()) as client:
-        assert client.get('/health').json()['listo'] is True
-        for changes in [{}, {'sexo': 'M', 'glucemia_ayuno_mg_dl': 120},
-                        {'insulina_ayuno_uU_ml': 14}]:
+    monkeypatch.setattr(CalibratedClassifierCV, "fit", forbidden)
+    with TestClient(create_app()) as connection:
+        health = connection.get("/health")
+        assert health.status_code == 200
+        assert health.json() == {
+            "listo": True, "version_modelo": verified_predictor.version,
+            "estado_procesamiento": "listo",
+        }
+        assert health.headers["X-Model-Version"] == verified_predictor.version
+        for changes in ({}, {"ptog_2h_mg_dl": None}, {"sexo": "M", "ptog_2h_mg_dl": 150}):
             payload = EXAMPLE | changes
-            frame = pd.DataFrame([payload], columns=list(PREDICTOR_COLUMNS))
+            values = payload | {"ptog_2h_mg_dl": payload.get("ptog_2h_mg_dl")}
+            if values["ptog_2h_mg_dl"] is None:
+                values["ptog_2h_mg_dl"] = np.nan
+            frame = pd.DataFrame([values], columns=list(V4.predictor_columns))
             direct = verified_predictor.model.predict(frame)[0]
-            probabilities = verified_predictor.model.predict_proba(frame)[0]
-            response = client.post('/estimar', json=payload)
+            response = connection.post("/estimar", json=payload)
             assert response.status_code == 200
-            body = response.json()
-            assert body['categoria'] == direct
-            assert list(body['probabilidades']) == list(verified_predictor.model.classes_)
-            np.testing.assert_allclose(list(body['probabilidades'].values()), probabilities,
-                                       atol=0, rtol=0)
-            assert body['version_modelo'] == verified_predictor.version
+            assert response.json() == {
+                "categoria_riesgo": direct, "estado_procesamiento": "exitoso", "error": None,
+            }
+            assert response.headers["X-Model-Version"] == verified_predictor.version
     assert len(calls) == 1
 
 
-@pytest.mark.parametrize('field', list(EXAMPLE))
-def test_missing_or_null_fields_rejected(client, field):
-    payload = EXAMPLE.copy(); payload.pop(field)
-    assert client.post('/estimar', json=payload).status_code == 422
-    assert client.post('/estimar', json=EXAMPLE | {field: None}).status_code == 422
+@pytest.mark.parametrize("field", list(EXAMPLE))
+def test_required_fields_reject_missing_and_null(client, field):
+    payload = EXAMPLE.copy()
+    payload.pop(field)
+    assert client.post("/estimar", json=payload).status_code == 422
+    assert client.post("/estimar", json=EXAMPLE | {field: None}).status_code == 422
 
 
-@pytest.mark.parametrize('changes', [
-    {'edad_anios': '40'}, {'edad_anios': 40.5}, {'edad_anios': True},
-    {'sexo': 'f'}, {'sexo': 1}, {'glucemia_ayuno_mg_dl': '90'},
-    {'hba1c_porcentaje': True}, {'ldl_mg_dl': []}, {'hdl_mg_dl': {}},
-    {'nombre': 'DATO_PERSONAL_NO_RETORNAR'}, {'seqn': 12345},
+@pytest.mark.parametrize("changes", [
+    {"edad_anios": "40"}, {"edad_anios": 40.5}, {"edad_anios": True},
+    {"sexo": "f"}, {"sexo": 1}, {"insulina_ayuno_uU_ml": "8"},
+    {"hdl_mg_dl": True}, {"ldl_mg_dl": []}, {"hdl_mg_dl": {}},
+    {"ptog_2h_mg_dl": "100"}, {"ptog_2h_mg_dl": True},
+    {"nombre": "DATO_PERSONAL_NO_RETORNAR"}, {"seqn": 12345},
+    {"glucemia_ayuno_mg_dl": 100}, {"hba1c_porcentaje": 5.7},
+    {"clasificacion": "AR"}, {"DATO_PERSONAL_NO_RETORNAR": 1},
 ])
-def test_invalid_values_and_extra_fields(client, changes, caplog):
-    response = client.post('/estimar', json=EXAMPLE | changes)
+def test_invalid_values_and_extra_fields_are_private(client, changes, caplog):
+    response = client.post("/estimar", json=EXAMPLE | changes)
     assert response.status_code == 422
-    assert 'DATO_PERSONAL_NO_RETORNAR' not in response.text + caplog.text
-    assert 'input' not in response.json()['detalles'][0]
+    assert "DATO_PERSONAL_NO_RETORNAR" not in response.text + caplog.text
+    assert set(response.json()) == {"categoria_riesgo", "estado_procesamiento", "error"}
+    assert response.json()["categoria_riesgo"] is None
 
 
-@pytest.mark.parametrize('value', [float('nan'), float('inf'), -float('inf')])
-def test_nonfinite_numbers_rejected(client, value):
-    # Envío crudo para no depender del rechazo del serializador de HTTPX.
-    body = json.dumps(EXAMPLE | {'hba1c_porcentaje': value})
-    assert client.post('/estimar', content=body,
-                       headers={'Content-Type': 'application/json'}).status_code == 422
+@pytest.mark.parametrize("field", list(TECHNICAL_LIMITS))
+def test_technical_limits(client, field):
+    low, high = TECHNICAL_LIMITS[field]
+    for value, status in ((low - 1, 422), (high + 1, 422), (low, 200), (high, 200)):
+        response = client.post("/estimar", json=EXAMPLE | {field: value})
+        assert response.status_code == status
 
 
-def test_malformed_json_rejected(client):
-    response = client.post('/estimar', content='{', headers={'Content-Type': 'application/json'})
-    assert response.status_code == 422
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), -float("inf")])
+@pytest.mark.parametrize("field", ["hdl_mg_dl", "ptog_2h_mg_dl"])
+def test_nonfinite_numbers_rejected(client, field, value):
+    body = json.dumps(EXAMPLE | {field: value})
+    assert client.post("/estimar", content=body, headers={"Content-Type": "application/json"}).status_code == 422
+
+
+def test_malformed_json_uses_same_error_contract(client):
+    response = client.post("/estimar", content="{", headers={"Content-Type": "application/json"})
+    assert response.status_code == 400
+    assert response.json() == {
+        "categoria_riesgo": None, "estado_procesamiento": "error", "error": "JSON mal formado",
+    }
+
+
+def test_field_order_and_optional_ptog_are_stable(client):
+    expected = client.post("/estimar", json=EXAMPLE).json()
+    assert client.post("/estimar", json=dict(reversed(list(EXAMPLE.items())))).json() == expected
+    assert client.post("/estimar", json=EXAMPLE | {"ptog_2h_mg_dl": None}).json() == expected
 
 
 @pytest.fixture
 def model_project(tmp_path):
-    selection_path = Path('configs/random_forest_selection.json')
-    selection = json.loads((PROJECT_ROOT / selection_path).read_text())
-    metadata_path = Path(selection['metadatos'])
-    metadata = json.loads((PROJECT_ROOT / metadata_path).read_text())
-    for path in [selection_path, metadata_path, Path(metadata['modelo']),
-                 Path(selection['evaluacion_final']['evidencias']['metricas'])]:
-        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(PROJECT_ROOT / path, tmp_path / path)
+    registry = read_json(PROJECT_ROOT / REGISTRY_PATH)
+    evidence = registry["evaluacion_prueba"]
+    paths = [REGISTRY_PATH, registry["metadatos"], registry["modelo"],
+             evidence["metadatos"], evidence["metricas"]]
+    for relative in paths:
+        destination = tmp_path / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(PROJECT_ROOT / relative, destination)
     return tmp_path
 
 
-@pytest.mark.parametrize('failure', ['hash', 'missing', 'versions', 'not_evaluated', 'evidence'])
-def test_load_failures_never_ready(model_project, failure):
+def test_runtime_does_not_require_datasets(model_project):
+    assert not (model_project / "data").exists()
+    with TestClient(create_app(model_project)) as connection:
+        assert connection.get("/health").status_code == 200
+        assert connection.post("/estimar", json=EXAMPLE).status_code == 200
+
+
+@pytest.mark.parametrize("failure", [
+    "hash", "missing", "metadata", "versions", "not_selected", "schema", "evidence", "report", "path",
+])
+def test_integrity_failures_never_deserialize_or_become_ready(model_project, failure, monkeypatch):
     root = model_project
-    selection_path = root / 'configs/random_forest_selection.json'
-    selection = json.loads(selection_path.read_text())
-    metadata_path = root / selection['metadatos']
-    metadata = json.loads(metadata_path.read_text())
-    if failure == 'hash':
-        (root / metadata['modelo']).write_bytes(b'alterado')
-    elif failure == 'missing':
-        (root / metadata['modelo']).unlink()
-    elif failure == 'versions':
-        metadata['versiones']['scikit_learn'] = '0.0'
-        metadata_path.write_text(json.dumps(metadata))
-    elif failure == 'not_evaluated':
-        selection['evaluado_en_prueba_final'] = False
-        selection_path.write_text(json.dumps(selection))
+    registry = read_json(root / REGISTRY_PATH)
+    if failure == "hash":
+        (root / registry["modelo"]).write_bytes(b"alterado")
+    elif failure == "missing":
+        (root / registry["modelo"]).unlink()
+    elif failure == "metadata":
+        (root / registry["metadatos"]).write_text("{}")
+    elif failure == "versions":
+        registry["versiones"]["scikit_learn"] = "0.0"
+    elif failure == "not_selected":
+        registry["estado"] = "candidato"
+    elif failure == "schema":
+        registry["predictores"].append("glucemia_ayuno_mg_dl")
+    elif failure == "evidence":
+        (root / registry["evaluacion_prueba"]["metadatos"]).write_text("{}")
+    elif failure == "report":
+        (root / registry["evaluacion_prueba"]["metricas"]).write_text("{}")
     else:
-        (root / selection['evaluacion_final']['evidencias']['metricas']).write_text('{}')
-    with TestClient(create_app(root)) as client:
-        health = client.get('/health')
+        registry["metadatos"] = "../fuera_del_proyecto.json"
+    write_json(root / REGISTRY_PATH, registry)
+    calls = []
+    monkeypatch.setattr("api.predictor.joblib.load", lambda *a, **k: calls.append(True))
+    with TestClient(create_app(root)) as connection:
+        health = connection.get("/health")
         assert health.status_code == 503
-        assert health.json()['listo'] is False
-        response = client.post('/estimar', json=EXAMPLE)
+        assert health.json()["version_modelo"] is None
+        assert "X-Model-Version" not in health.headers
+        response = connection.post("/estimar", json=EXAMPLE)
         assert response.status_code == 503
-        assert 'categoria' not in response.json()
+        assert response.json() == {
+            "categoria_riesgo": None, "estado_procesamiento": "error", "error": "Modelo no disponible",
+        }
+    assert calls == []
+
+
+def test_uncompleted_evaluation_is_rejected_even_with_matching_hash(model_project):
+    registry = read_json(model_project / REGISTRY_PATH)
+    evidence = registry["evaluacion_prueba"]
+    path = model_project / evidence["metadatos"]
+    evaluation = read_json(path)
+    evaluation["estado_evaluacion_prueba"] = "iniciada"
+    write_json(path, evaluation)
+    evidence["sha256_metadatos"] = hashlib.sha256(path.read_bytes()).hexdigest()
+    write_json(model_project / REGISTRY_PATH, registry)
+    with pytest.raises(ModelLoadError, match="evaluación"):
+        Predictor.load(model_project)
+
+
+@pytest.mark.parametrize("output", [np.array([]), np.array(["OTRA"]), np.array([["AR"]])])
+def test_invalid_model_output_disables_service(client, verified_predictor, monkeypatch, output):
+    monkeypatch.setattr(verified_predictor.model, "predict", lambda frame: output)
+    assert client.post("/estimar", json=EXAMPLE).status_code == 500
+    assert client.get("/health").status_code == 503
 
 
 def test_inference_failure_redacts_details(client, verified_predictor, monkeypatch, caplog):
     def broken(*args, **kwargs):
-        raise ValueError('DATO_CLINICO_NO_RETORNAR')
-    monkeypatch.setattr(verified_predictor.model, 'predict', broken)
-    response = client.post('/estimar', json=EXAMPLE)
+        raise ValueError("DATO_CLINICO_NO_RETORNAR")
+
+    monkeypatch.setattr(verified_predictor.model, "predict", broken)
+    response = client.post("/estimar", json=EXAMPLE)
     assert response.status_code == 500
-    assert 'DATO_CLINICO_NO_RETORNAR' not in response.text + caplog.text
-    assert client.get('/health').status_code == 503
-    assert client.post('/estimar', json=EXAMPLE).status_code == 503
-
-
-def test_actual_artifact_and_evaluation_evidence_unchanged(verified_predictor):
-    selection = json.loads((PROJECT_ROOT / 'configs/random_forest_selection.json').read_text())
-    metadata = json.loads((PROJECT_ROOT / selection['metadatos']).read_text())
-    assert hashlib.sha256((PROJECT_ROOT / metadata['modelo']).read_bytes()).hexdigest() == selection['sha256_modelo']
-    for path, expected in selection['evaluacion_final']['sha256_evidencias'].items():
-        assert hashlib.sha256((PROJECT_ROOT / path).read_bytes()).hexdigest() == expected
-
-
-def test_probability_labels_follow_actual_order(verified_predictor, monkeypatch):
-    predictor = Predictor(verified_predictor.model, verified_predictor.version)
-    predictor.classes = ['MR', 'AR', 'BR']
-    monkeypatch.setattr(predictor.model, 'predict', lambda frame: np.array(['BR']))
-    monkeypatch.setattr(predictor.model, 'predict_proba', lambda frame: np.array([[.2, .1, .7]]))
-    result = predictor.estimate(EstimateRequest(**EXAMPLE))
-    assert result.categoria == 'BR'
-    assert result.probabilidades == {'MR': .2, 'AR': .1, 'BR': .7}
+    assert "DATO_CLINICO_NO_RETORNAR" not in response.text + caplog.text
+    assert client.get("/health").status_code == 503
+    assert client.post("/estimar", json=EXAMPLE).status_code == 503
