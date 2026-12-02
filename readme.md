@@ -82,8 +82,6 @@ SVM obtuvo F1 macro de **0,5430** en validación interna. La evaluación registr
 
 Fuente: [reporte de prueba SVM](results/metrics/svm_9ab00310_af8282e1_test.json). Estos valores se conservan como evidencia; no se recalcularon para preparar la entrega.
 
-El responsable del proyecto eligió SVM v4 para esta integración el **2 de diciembre de 2026**. Este registro es posterior a la prueba y **no acredita una selección formal previa a su consulta**. La definición oficial de la etiqueta v4 sigue pendiente de contraste; la validación interna reutiliza los pliegues de búsqueda y puede ser optimista. La sensibilidad de la categoría intermedia es limitada y no existe validación clínica externa de esta versión. Véanse el [contexto vigente](docs/PROJECT_CONTEXT.md) y el [informe experimental](docs/V4_RETRAINING.md).
-
 ## Verificación y documentación
 
 ```powershell
