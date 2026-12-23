@@ -7,17 +7,26 @@
   const categories = ['AR', 'MR', 'BR'];
 
   class ApiError extends Error {
-    constructor(code, message, fields = []) {
+    constructor(code, message, fields = [], types = []) {
       super(message);
       this.code = code;
       this.fields = fields;
+      this.types = types;
     }
   }
+
+  const isTextList = value => Array.isArray(value) && value.every(item => typeof item === 'string' && item);
+  const isoWithOffset = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?[+-]\d{2}:\d{2}$/;
 
   function validateResponse(data) {
     const probabilities = data?.probabilidades;
     if (data?.estado_procesamiento !== 'exitoso' || !categories.includes(data.categoria)
         || typeof data.version_modelo !== 'string' || !data.version_modelo
+        || typeof data.fecha_estimacion !== 'string' || !isoWithOffset.test(data.fecha_estimacion)
+        || !isTextList(data.variables_imputadas) || !isTextList(data.variables_fuera_de_rango)
+        || !isTextList(data.advertencias)
+        || data.advertencias.length < 1 + (data.variables_imputadas.length > 0 ? 1 : 0)
+          + data.variables_fuera_de_rango.length
         || !probabilities || Object.keys(probabilities).length !== 3
         || !categories.every(category => Number.isFinite(probabilities[category])
           && probabilities[category] >= 0 && probabilities[category] <= 1)
@@ -77,11 +86,18 @@
         if (!response.ok) {
           if ([400, 422].includes(response.status)) {
             let fields = [];
+            let types = [];
+            let apiMessage = '';
             try {
               const error = await response.json();
-              if (Array.isArray(error.detalles)) fields = error.detalles.map(d => d.campo).filter(x => typeof x === 'string');
+              if (Array.isArray(error.detalles)) {
+                fields = error.detalles.map(d => d.campo).filter(x => typeof x === 'string');
+                types = error.detalles.map(d => d.tipo).filter(x => typeof x === 'string');
+              }
+              if (typeof error.error === 'string') apiMessage = error.error;
             } catch (_) { /* No mostrar el cuerpo recibido. */ }
-            throw new ApiError('validation', 'La API rechazó los datos. Revisa los campos indicados.', fields);
+            // Mensaje exacto de la API ("error"); nombra la prueba, nunca el valor enviado.
+            throw new ApiError('validation', apiMessage || 'La API rechazó los datos.', fields, types);
           }
           throw new ApiError(response.status === 503 ? 'unavailable' : 'server',
             response.status === 503 ? 'El modelo no está disponible. Intenta nuevamente más tarde.' : 'La API no pudo completar la estimación.');

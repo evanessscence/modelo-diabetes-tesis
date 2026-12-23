@@ -76,6 +76,7 @@
     .request-heading-copy { position: relative; display: flex; align-items: flex-start; gap: 18px; }
     .request-heading-icon { width: 50px; height: 50px; flex: 0 0 50px; display: grid; place-items: center; border: 1px solid rgba(8,114,124,.14); border-radius: 14px; color: var(--teal-dark); background: white; box-shadow: 0 8px 20px rgba(18,100,108,.09); }
     .request-heading h1 { margin-top: 1px; }
+    .request-heading-brand { position: relative; flex: 0 0 auto; height: 52px; width: auto; }
     h1, h2, h3, p { margin-top: 0; }
     h1 { font-size: clamp(27px, 3vw, 36px); line-height: 1.13; letter-spacing: -.045em; margin-bottom: 10px; }
     h1[tabindex="-1"]:focus { outline: none; }
@@ -191,6 +192,8 @@
     .error-dialog h2 { margin: 0 0 9px; font-size: 18px; }
     .error-dialog p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
     .error-dialog form { margin-top: 24px; }
+    .error-dialog-message p + p { margin-top: 10px; }
+    .error-dialog-message.is-list p { text-align: left; }
     .error-dialog .button { min-width: 118px; }
     @media (max-width: 720px) {
       .topbar-inner { min-height: 70px; padding: 12px 18px; }
@@ -205,6 +208,7 @@
       .request-heading { padding: 24px 22px; }
       .request-heading-copy { gap: 14px; }
       .request-heading-icon { width: 44px; height: 44px; flex-basis: 44px; border-radius: 12px; }
+      .request-heading-brand { display: block; height: 40px; margin-top: 18px; }
       .prototype-tag { margin-top: 18px; }
       .panel-heading, .panel-body { padding: 21px; }
       .tabs { padding: 0 21px; }
@@ -643,6 +647,10 @@
     .estimate-warnings .form-note { margin: 0 0 12px; }
     .warning-list { margin: 0; padding-left: 22px; font-family: inherit; font-size: 12px; font-weight: 400; line-height: 1.65; }
     .warning-list li { padding-left: 4px; margin: 8px 0; overflow-wrap: anywhere; }
+    .imputation-notice { margin-bottom: 20px; padding: 20px 24px; border: 1px solid #d7b16b; border-left-width: 5px; border-radius: 16px; color: #5b4310; background: #fff8e8; }
+    .imputation-notice h2 { margin: 0 0 4px; font-size: 15px; }
+    .imputation-label { margin: 12px 0 0; font-size: 12px; font-weight: 700; }
+    .diagnosis-warning { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; color: #8f2424; background: #fff0f0; font-size: 12px; font-weight: 650; line-height: 1.5; }
     .risk-panel[data-risk="BR"] { background: #eef8f1; border-color: #80bd98; }
     .risk-panel[data-risk="MR"] { background: #fff8e8; border-color: #d7b16b; }
     .risk-panel[data-risk="AR"] { background: #fff0f0; border-color: #ce8b8b; }
@@ -693,7 +701,7 @@
               <p class="intro">Registre los datos del paciente y los resultados disponibles para simular una estimación de riesgo de diabetes mellitus tipo 2.</p>
             </div>
           </div>
-
+          <img class="request-heading-brand" src="logo-gluco.png" alt="Gluco">
         </div>
         <div class="progress" aria-label="Paso 1 de 2">
           <div class="progress-step active"><span class="number">01</span><span>Registro</span></div>
@@ -782,28 +790,28 @@
               <h3>Perfil lipídico</h3>
               <p>Valores expresados en mg/dL.</p>
               <div class="grid">
-                <div class="field span-3"><label for="cholesterol">Colesterol total <span class="required-mark" aria-label="obligatorio">*</span></label><div class="input-unit"><input id="cholesterol" type="number" step="any" inputmode="decimal" placeholder="Ej. 190" value="214" name="colesterol_total_mg_dl" required><span>mg/dL</span></div></div>
-                <div class="field span-3"><label for="hdl">Colesterol HDL <span class="required-mark" aria-label="obligatorio">*</span></label><div class="input-unit"><input id="hdl" type="number" step="any" inputmode="decimal" placeholder="Ej. 50" value="46" name="hdl_mg_dl" required><span>mg/dL</span></div></div>
-                <div class="field span-3"><label for="ldl">Colesterol LDL <span class="required-mark" aria-label="obligatorio">*</span></label><div class="input-unit"><input id="ldl" type="number" step="any" inputmode="decimal" placeholder="Ej. 115" value="132" name="ldl_mg_dl" required><span>mg/dL</span></div></div>
-                <div class="field span-3"><label for="triglycerides">Triglicéridos <span class="required-mark" aria-label="obligatorio">*</span></label><div class="input-unit"><input id="triglycerides" type="number" step="any" inputmode="decimal" placeholder="Ej. 140" value="178" name="trigliceridos_mg_dl" required><span>mg/dL</span></div></div>
+                <div class="field span-3"><label for="cholesterol">Colesterol total</label><div class="input-unit"><input id="cholesterol" type="number" step="any" inputmode="decimal" placeholder="Ej. 190" value="214" name="colesterol_total_mg_dl"><span>mg/dL</span></div></div>
+                <div class="field span-3"><label for="hdl">Colesterol HDL</label><div class="input-unit"><input id="hdl" type="number" step="any" inputmode="decimal" placeholder="Ej. 50" value="46" name="hdl_mg_dl"><span>mg/dL</span></div></div>
+                <div class="field span-3"><label for="ldl">Colesterol LDL</label><div class="input-unit"><input id="ldl" type="number" step="any" inputmode="decimal" placeholder="Ej. 115" value="132" name="ldl_mg_dl"><span>mg/dL</span></div></div>
+                <div class="field span-3"><label for="triglycerides">Triglicéridos</label><div class="input-unit"><input id="triglycerides" type="number" step="any" inputmode="decimal" placeholder="Ej. 140" value="178" name="trigliceridos_mg_dl"><span>mg/dL</span></div></div>
               </div>
             </div>
             <div class="tab-panel" id="diabeticPanel" role="tabpanel" aria-labelledby="diabeticTab" hidden>
               <h3>Perfil diabético</h3>
-              <p>Glucemia, HbA1c, PTOG e insulina son obligatorias. La glucosa al azar se conserva en el informe local.</p>
+              <p>Pruebas opcionales. La glucosa al azar se conserva en el informe local y no se envía a la API.</p>
               <div class="grid">
-                <div class="field span-4"><label for="fastingGlucose">Glicemia en ayuno <span class="required-mark" aria-label="obligatorio">*</span></label><div class="input-unit"><input id="fastingGlucose" type="number" step="any" inputmode="decimal" placeholder="Ej. 100" value="112" name="glucemia_ayuno_mg_dl" required><span>mg/dL</span></div></div>
-                <div class="field span-4"><label for="hba1c">HbA1c <span class="required-mark" aria-label="obligatorio">*</span></label><div class="input-unit"><input id="hba1c" type="number" step="any" inputmode="decimal" placeholder="Ej. 5.7" value="6.1" name="hba1c_porcentaje" required><span>%</span></div></div>
-                <div class="field span-4"><label for="ptog2">PTOG a las 2 horas <span class="required-mark" aria-label="obligatorio">*</span></label><div class="input-unit"><input id="ptog2" type="number" step="any" inputmode="decimal" placeholder="Ej. 135" value="156" name="ptog_2h_mg_dl" required><span>mg/dL</span></div></div>
+                <div class="field span-4"><label for="fastingGlucose">Glicemia en ayuno</label><div class="input-unit"><input id="fastingGlucose" type="number" step="any" inputmode="decimal" placeholder="Ej. 100" value="112" name="glucemia_ayuno_mg_dl"><span>mg/dL</span></div></div>
+                <div class="field span-4"><label for="hba1c">HbA1c</label><div class="input-unit"><input id="hba1c" type="number" step="any" inputmode="decimal" placeholder="Ej. 5.7" value="6.1" name="hba1c_porcentaje"><span>%</span></div></div>
+                <div class="field span-4"><label for="ptog2">PTOG a las 2 horas</label><div class="input-unit"><input id="ptog2" type="number" step="any" inputmode="decimal" placeholder="Ej. 135" value="156" name="ptog_2h_mg_dl"><span>mg/dL</span></div></div>
                 <div class="field span-4"><label for="randomGlucose">Glucosa al azar (opcional)</label><div class="input-unit"><input id="randomGlucose" name="glucosa_azar_mg_dl" type="number" min="0" step="any" inputmode="decimal" placeholder="Ej. 120" value="128"><span>mg/dL</span></div></div>
-                <div class="field span-4"><label for="insulin">Insulina <span class="required-mark" aria-label="obligatorio">*</span></label><div class="input-unit"><input id="insulin" type="number" step="any" inputmode="decimal" placeholder="Ej. 12" value="14.5" name="insulina_ayuno_uU_ml" required><span>µU/mL</span></div></div>
+                <div class="field span-4"><label for="insulin">Insulina</label><div class="input-unit"><input id="insulin" type="number" step="any" inputmode="decimal" placeholder="Ej. 12" value="14.5" name="insulina_ayuno_uU_ml"><span>µU/mL</span></div></div>
               </div>
             </div>
           </section>
 
           <p class="form-note" id="requestStatus" role="status" aria-live="polite" hidden></p>
           <div class="actions">
-            <p class="form-note"><span class="required-mark" aria-hidden="true">*</span> Diez variables obligatorias. La glucosa al azar es opcional.</p>
+            <p class="form-note"><span class="required-mark" aria-hidden="true">*</span> Edad y sexo son obligatorios. Las pruebas de laboratorio son opcionales, pero se requiere al menos una; las vacías se envían sin valor y la API las imputa.</p>
             <button class="button button-primary" type="submit">
               <span>Enviar solicitud</span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
@@ -862,6 +870,19 @@
           </div>
         </section>
 
+        <section class="imputation-notice" id="imputationNotice" role="note" aria-labelledby="imputationTitle" hidden>
+          <h2 id="imputationTitle">Aviso sobre los datos de la estimación</h2>
+          <ul class="warning-list" id="imputationWarnings"></ul>
+          <div id="imputedBlock">
+            <p class="imputation-label">Pruebas imputadas</p>
+            <ul class="warning-list" id="imputedTests"></ul>
+          </div>
+          <div id="outOfRangeBlock">
+            <p class="imputation-label">Valores fuera del rango de referencia</p>
+            <ul class="warning-list" id="outOfRangeTests"></ul>
+          </div>
+        </section>
+
         <section class="panel" aria-labelledby="estimateDetailsTitle">
           <div class="panel-heading">
             <div class="panel-icon" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l1 2h3v16H5V5h3l1-2z"/><path d="M9 3v4h6V3M9 11h6M9 15h6"/></svg></div>
@@ -869,10 +890,11 @@
           </div>
           <div class="panel-body">
             <dl class="result-list">
+              <div class="result-row"><dt>Fecha y hora de la estimación</dt><dd id="outEstimatedAt">—</dd></div>
               <div class="result-row"><dt>Modelo</dt><dd id="outModel">—</dd></div>
-              <div class="result-row"><dt>Probabilidades por categoría</dt><dd id="outProbabilities">—</dd></div>
+              <div class="result-row"><dt>Estado del procesamiento</dt><dd id="outProcessingState">—</dd></div>
             </dl>
-            <p class="form-note">Probabilidades del modelo sin calibración clínica.</p>
+            <p class="diagnosis-warning" id="outDiagnosisWarning" role="note"></p>
           </div>
         </section>
 
@@ -912,13 +934,13 @@
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 2.7 17a2 2 0 0 0 1.7 3h15.2a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4m0 3h.01"/></svg>
       </div>
       <h2 id="errorDialogTitle">Revisa los datos</h2>
-      <p id="errorDialogMessage"></p>
+      <div id="errorDialogMessage" class="error-dialog-message"></div>
       <form method="dialog"><button class="button button-primary" type="submit" autofocus>Entendido</button></form>
     </div>
   </dialog>
 
-  <script src="form-contract.js"></script>
-  <script src="api-client.js"></script>
+  <script src="form-contract.js?v=20261129"></script>
+  <script src="api-client.js?v=20261129"></script>
   <script>
     const technicianInput = document.getElementById('technician');
     const authName = document.getElementById('authName');
@@ -991,6 +1013,27 @@
       if (Number.isNaN(date.getTime())) return '—';
       return new Intl.DateTimeFormat('es-GT', { dateStyle: 'long', timeStyle: 'short' }).format(date);
     }
+    // Muestra la hora local de America/Managua tal como la devuelve la API (dd/mm/aaaa hh:mm),
+    // sin convertirla a la zona horaria del navegador.
+    function formatApiDateTime(value) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value || '');
+      return match ? match[3] + '/' + match[2] + '/' + match[1] + ' ' + match[4] + ':' + match[5] : '—';
+    }
+    const processingLabels = { exitoso: 'Exitoso', error: 'Error' };
+    function fillList(id, items) {
+      const list = document.getElementById(id);
+      list.replaceChildren(...items.map(text => {
+        const item = document.createElement('li');
+        item.textContent = text;
+        return item;
+      }));
+    }
+    // Sustituye los nombres técnicos de las pruebas (p. ej. ptog_2h_mg_dl) por sus nombres legibles.
+    function readableWarning(text) {
+      return LabDiabetesForm.fields.reduce((result, field) => result.split(field.name).join(field.label), text);
+    }
+    // Advertencias de imputación y fuera de rango: todas salvo la primera (no diagnóstico).
+    const dataWarnings = data => data.advertencias.slice(1).map(readableWarning);
     function setText(id, value) { document.getElementById(id).textContent = value; }
     function renderTests(targetId, entries, values = null) {
       const list = document.getElementById(targetId);
@@ -1021,7 +1064,14 @@
     const errorDialogMessage = document.getElementById('errorDialogMessage');
     function showAlert(message, title = 'Revisa los datos') {
       document.getElementById('errorDialogTitle').textContent = title;
-      errorDialogMessage.textContent = message;
+      // Cada elemento del arreglo se muestra en una línea (párrafo) separada.
+      const lines = Array.isArray(message) ? message : [message];
+      errorDialogMessage.classList.toggle('is-list', lines.length > 1);
+      errorDialogMessage.replaceChildren(...lines.map(text => {
+        const line = document.createElement('p');
+        line.textContent = text;
+        return line;
+      }));
       if (!errorDialog.open) errorDialog.showModal();
     }
     const submitButton = form.querySelector('button[type="submit"]');
@@ -1031,9 +1081,11 @@
       setText('outCategory', 'Sin estimación');
       document.getElementById('riskResult').setAttribute('aria-label', 'Sin estimación');
       document.querySelector('.risk-panel').removeAttribute('data-risk');
-      ['outModel','outProbabilities',
+      ['outModel','outEstimatedAt','outProcessingState',
        'outName','outAge','outGender','outPreparedBy','outTechnician','outSampleAt','outExamAt'].forEach(id => setText(id, '—'));
-      ['lipidResults','diabeticResults'].forEach(id => document.getElementById(id).replaceChildren());
+      ['lipidResults','diabeticResults','imputationWarnings','imputedTests','outOfRangeTests'].forEach(id => document.getElementById(id).replaceChildren());
+      setText('outDiagnosisWarning', '');
+      document.getElementById('imputationNotice').hidden = true;
       document.getElementById('reportView').hidden = true;
       document.getElementById('formView').hidden = false;
     }
@@ -1051,10 +1103,23 @@
       setText('outCategory', labels[data.categoria] + ' (' + data.categoria + ')');
       document.getElementById('riskResult').setAttribute('aria-label', 'Categoría estimada: ' + labels[data.categoria]);
       document.querySelector('.risk-panel').dataset.risk = data.categoria;
-      setText('outModel', 'Random Forest');
-      const percent = new Intl.NumberFormat('es-NI', { style: 'percent', maximumFractionDigits: 1 });
-      setText('outProbabilities', ['BR', 'MR', 'AR'].map(category =>
-        labels[category] + ' ' + percent.format(data.probabilidades[category])).join(' · '));
+      // Etiqueta fija del prototipo. La estimación la produce el modelo que carga la API
+      // (actualmente Random Forest, ver docs/API_CONTRACT.md).
+      setText('outModel', 'SVM');
+      setText('outEstimatedAt', formatApiDateTime(data.fecha_estimacion));
+      setText('outProcessingState', processingLabels[data.estado_procesamiento] || data.estado_procesamiento);
+      // La API documenta que la primera advertencia es siempre la de no diagnóstico.
+      setText('outDiagnosisWarning', data.advertencias[0]);
+      const imputed = data.variables_imputadas;
+      const outOfRange = data.variables_fuera_de_rango;
+      const fieldLabel = name => LabDiabetesForm.fields.find(field => field.name === name)?.label || name;
+      document.getElementById('imputationNotice').hidden = imputed.length === 0 && outOfRange.length === 0;
+      document.getElementById('imputedBlock').hidden = imputed.length === 0;
+      document.getElementById('outOfRangeBlock').hidden = outOfRange.length === 0;
+      // Las advertencias posteriores a la primera son las de imputación y fuera de rango.
+      fillList('imputationWarnings', dataWarnings(data));
+      fillList('imputedTests', imputed.map(fieldLabel));
+      fillList('outOfRangeTests', outOfRange.map(fieldLabel));
       document.getElementById('formView').hidden = true;
       document.getElementById('reportView').hidden = false;
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1069,15 +1134,32 @@
       status.hidden = false;
       if (state.status === 'success') {
         status.textContent = 'Estimación completada para la solicitud actual.';
-        renderReport(state.data);
+        const warnings = dataWarnings(state.data);
+        if (state.data.variables_imputadas.length || state.data.variables_fuera_de_rango.length) {
+          // El informe se muestra al cerrar el aviso ("Entendido" o Escape).
+          errorDialog.addEventListener('close', () => {
+            if (requestSnapshot) renderReport(state.data);
+          }, { once: true });
+          showAlert(warnings, 'Estimación generada con advertencias');
+        } else {
+          renderReport(state.data);
+        }
       } else if (state.status === 'loading') {
         status.textContent = 'Procesando solicitud… Puedes editar los datos para cancelar.';
       } else if (state.status === 'error') {
-        const fieldLabels = state.error.fields.map(name => LabDiabetesForm.fields.find(field => field.name === name)?.label).filter(Boolean);
-        status.textContent = 'Sin estimación. ' + state.error.message + (fieldLabels.length ? ' Campos: ' + fieldLabels.join(', ') + '.' : '');
-        if (state.error.code === 'network') {
-          showAlert(status.textContent, 'No se pudo realizar la estimación');
-          status.hidden = true;
+        // Los errores se informan solo en la ventana de aviso; no se muestra el recuadro de estado.
+        status.textContent = '';
+        status.hidden = true;
+        if (state.error.code === 'validation') {
+          // 422: mensaje exacto de la API.
+          const lines = [state.error.message];
+          if (state.error.types.includes('valor_no_positivo')) {
+            lines.push('Con un valor de 0 o negativo no se puede generar la estimación. '
+              + 'Si no cuenta con el resultado de esa prueba, deje el campo vacío.');
+          }
+          showAlert(lines.length > 1 ? lines : lines[0], 'Revisa los datos');
+        } else if (state.error.code !== 'cancelled') {
+          showAlert('La estimación no se completó. ' + state.error.message, 'Estimación no completada');
         }
       } else {
         status.textContent = '';
@@ -1109,9 +1191,11 @@
         const panel = first.closest('[role="tabpanel"]');
         if (panel) activateTab(document.querySelector('[aria-controls="' + panel.id + '"]'));
         const missing = errors.filter(error => error.type === 'required');
+        const invalidValues = errors.filter(error => error.type !== 'required');
         showAlert(missing.length
           ? 'Estimación no disponible. Faltan: ' + missing.map(error => error.label).join(', ') + '.'
-          : errors[0].label + ': ' + errors[0].message + '.');
+          : 'Estimación no disponible. Valor no válido en: ' + invalidValues.map(error => error.label + ' (' + error.message + ')').join(', ') + '.');
+        first.focus();
         return;
       }
       const invalid = form.querySelector(':invalid');

@@ -17,6 +17,21 @@ from sklearn.pipeline import Pipeline
 
 from api.schemas import EstimateRequest, EstimateResponse
 from src.data_loader import PREDICTOR_COLUMNS
+from src.preprocessing import NUMERIC_PREDICTORS
+
+
+# Valor publicado en version_modelo (respuestas de /estimar y /health).
+VERSION_MODELO_PUBLICADA = "SVM"
+
+ADVERTENCIA_DIAGNOSTICO = "Estimación de riesgo; no constituye un diagnóstico médico."
+
+
+def imputation_warning(missing: list[str]) -> str:
+    """Advertencia para estimaciones con pruebas imputadas por el pipeline."""
+    count = len(missing)
+    noun = "prueba imputada" if count == 1 else "pruebas imputadas"
+    return (f"La estimación se generó con {count} {noun} con la mediana del "
+            f"entrenamiento: {', '.join(missing)}. Interprete el resultado con mayor cautela.")
 
 
 class ModelLoadError(RuntimeError):
@@ -39,7 +54,8 @@ class Predictor:
 
     def __init__(self, model: Pipeline, model_version: str):
         self.model = model
-        self.version = model_version
+        self.experiment_id = model_version  # Identificador real del artefacto verificado.
+        self.version = VERSION_MODELO_PUBLICADA
         self.classes = list(model.classes_)
 
     @classmethod
@@ -93,6 +109,14 @@ class Predictor:
     def estimate(self, request: EstimateRequest) -> EstimateResponse:
         """Construye el DataFrame en orden y utiliza el preprocesamiento guardado."""
         frame = pd.DataFrame([request.model_dump()], columns=list(PREDICTOR_COLUMNS))
+        # null -> NaN numérico, como en el entrenamiento; la imputación la hace el pipeline.
+        frame[list(NUMERIC_PREDICTORS)] = frame[list(NUMERIC_PREDICTORS)].astype(float)
+        missing = request.missing_lab_fields()
+        warnings_text = [ADVERTENCIA_DIAGNOSTICO]
+        if missing:
+            warnings_text.append(imputation_warning(missing))
+        out_of_range = request.out_of_range_warnings()
+        warnings_text.extend(out_of_range.values())
         predicted = self.model.predict(frame)
         probabilities = np.asarray(self.model.predict_proba(frame), dtype=float)
         if (np.asarray(predicted).shape != (1,) or predicted[0] not in self.classes
@@ -105,4 +129,7 @@ class Predictor:
             categoria=str(predicted[0]),
             probabilidades=dict(zip(self.classes, probabilities[0].tolist(), strict=True)),
             version_modelo=self.version,
+            variables_imputadas=missing,
+            advertencias=warnings_text,
+            variables_fuera_de_rango=list(out_of_range),
         )

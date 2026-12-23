@@ -1,0 +1,20 @@
+{
+  "descripcion": "Rangos de referencia (mínimo y máximo observados) de las pruebas de laboratorio. La API los usa solo para advertir valores fuera de rango; no rechaza ni modifica valores ni afecta al pipeline.",
+  "fuente": {
+    "documento": "Tabla 20 de la tesis",
+    "archivo": "v4dataset_NHANES_entrenamiento.csv",
+    "registros": 9876,
+    "sha256": "9ab0031027cb802e60f3b69e5b1c92bd4eaefa0265c7461205104a87563c1729",
+    "nota": "El archivo fuente no está incluido en este repositorio; los valores se transcriben de la Tabla 20."
+  },
+  "rangos": {
+    "glucemia_ayuno_mg_dl": {"nombre": "Glucemia en ayunas", "minimo": 47, "maximo": 454, "unidad": "mg/dL"},
+    "hba1c_porcentaje": {"nombre": "HbA1c", "minimo": 2.8, "maximo": 16.5, "unidad": "%"},
+    "ptog_2h_mg_dl": {"nombre": "PTOG a las 2 horas", "minimo": 35, "maximo": 542, "unidad": "mg/dL"},
+    "insulina_ayuno_uU_ml": {"nombre": "Insulina en ayunas", "minimo": 0.14, "maximo": 256.88, "unidad": "µU/mL"},
+    "colesterol_total_mg_dl": {"nombre": "Colesterol total", "minimo": 69, "maximo": 463, "unidad": "mg/dL"},
+    "hdl_mg_dl": {"nombre": "Colesterol HDL", "minimo": 6, "maximo": 226, "unidad": "mg/dL"},
+    "ldl_mg_dl": {"nombre": "Colesterol LDL", "minimo": 14, "maximo": 375, "unidad": "mg/dL"},
+    "trigliceridos_mg_dl": {"nombre": "Triglicéridos", "minimo": 10, "maximo": 399, "unidad": "mg/dL"}
+  }
+}

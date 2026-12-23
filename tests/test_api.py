@@ -3,6 +3,7 @@
 import hashlib
 import json
 import shutil
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
@@ -12,9 +13,9 @@ from fastapi.testclient import TestClient
 from sklearn.pipeline import Pipeline
 
 from api.main import PROJECT_ROOT, create_app
-from api.predictor import Predictor
+from api.predictor import ADVERTENCIA_DIAGNOSTICO, Predictor
 from api.schemas import EstimateRequest
-from src.data_loader import PREDICTOR_COLUMNS
+from src.data_loader import LAB_COLUMNS, PREDICTOR_COLUMNS
 
 
 EXAMPLE = {
@@ -65,14 +66,75 @@ def test_api_matches_direct_pipeline_and_loads_once(monkeypatch, verified_predic
             np.testing.assert_allclose(list(body['probabilidades'].values()), probabilities,
                                        atol=0, rtol=0)
             assert body['version_modelo'] == verified_predictor.version
+            assert body['variables_imputadas'] == []
+            assert ADVERTENCIA_DIAGNOSTICO in body['advertencias']
     assert len(calls) == 1
 
 
-@pytest.mark.parametrize('field', list(EXAMPLE))
-def test_missing_or_null_fields_rejected(client, field):
+def _direct(predictor, payload):
+    """Inferencia directa con el pipeline guardado; null se representa como NaN."""
+    frame = pd.DataFrame([payload], columns=list(PREDICTOR_COLUMNS))
+    numeric = [c for c in PREDICTOR_COLUMNS if c != 'sexo']
+    frame[numeric] = frame[numeric].astype(float)
+    return predictor.model.predict(frame)[0], predictor.model.predict_proba(frame)[0]
+
+
+def test_complete_request_has_no_imputation(client):
+    body = client.post('/estimar', json=EXAMPLE).json()
+    assert body['variables_imputadas'] == []
+    assert body['advertencias'] == [ADVERTENCIA_DIAGNOSTICO]
+
+
+def test_lab_vacias_imputa_y_advierte(client, verified_predictor):
+    """API02: pruebas de laboratorio null se imputan y se advierte."""
+    payload = EXAMPLE | {'ptog_2h_mg_dl': None, 'insulina_ayuno_uU_ml': None}
+    response = client.post('/estimar', json=payload)
+    assert response.status_code == 200
+    body = response.json()
+    assert body['estado_procesamiento'] == 'exitoso'
+    assert body['variables_imputadas'] == ['ptog_2h_mg_dl', 'insulina_ayuno_uU_ml']
+    assert body['advertencias']
+    assert body['advertencias'][0] == ADVERTENCIA_DIAGNOSTICO
+    assert any('2 pruebas imputadas' in text and 'ptog_2h_mg_dl' in text
+               and 'insulina_ayuno_uU_ml' in text for text in body['advertencias'])
+    category, probabilities = _direct(verified_predictor, payload)
+    assert body['categoria'] == category
+    np.testing.assert_allclose(list(body['probabilidades'].values()), probabilities,
+                               atol=0, rtol=0)
+
+
+@pytest.mark.parametrize('field', LAB_COLUMNS)
+def test_single_lab_null_or_omitted_is_imputed(client, field):
+    omitted = EXAMPLE.copy(); omitted.pop(field)
+    for payload in (omitted, EXAMPLE | {field: None}):
+        response = client.post('/estimar', json=payload)
+        assert response.status_code == 200
+        assert response.json()['variables_imputadas'] == [field]
+
+
+def test_solo_edad_y_sexo_rechazada(client):
+    """API03: sin ningún resultado de laboratorio no se estima."""
+    for payload in ({'edad_anios': 40, 'sexo': 'F'},
+                    {'edad_anios': 40, 'sexo': 'F'} | {f: None for f in LAB_COLUMNS}):
+        response = client.post('/estimar', json=payload)
+        assert response.status_code == 422
+        body = response.json()
+        assert body['estado_procesamiento'] == 'error'
+        assert 'al menos un resultado de laboratorio' in body['error']
+        assert 'categoria' not in body and 'probabilidades' not in body
+
+
+@pytest.mark.parametrize('field', ['edad_anios', 'sexo'])
+def test_edad_o_sexo_ausente_rechazada(client, field):
+    """API04: edad y sexo son obligatorios y no admiten null."""
     payload = EXAMPLE.copy(); payload.pop(field)
-    assert client.post('/estimar', json=payload).status_code == 422
-    assert client.post('/estimar', json=EXAMPLE | {field: None}).status_code == 422
+    for request in (payload, EXAMPLE | {field: None}):
+        response = client.post('/estimar', json=request)
+        assert response.status_code == 422
+        body = response.json()
+        assert body['estado_procesamiento'] == 'error'
+        assert 'categoria' not in body
+        assert body['detalles'][0]['campo'] == field
 
 
 @pytest.mark.parametrize('changes', [
@@ -99,6 +161,72 @@ def test_nonfinite_numbers_rejected(client, value):
 def test_malformed_json_rejected(client):
     response = client.post('/estimar', content='{', headers={'Content-Type': 'application/json'})
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize('changes, field, name', [
+    ({'ptog_2h_mg_dl': 0}, 'ptog_2h_mg_dl', 'PTOG a las 2 horas'),
+    ({'glucemia_ayuno_mg_dl': -5}, 'glucemia_ayuno_mg_dl', 'Glucemia en ayunas'),
+])
+def test_valor_cero_o_negativo_rechazado(client, changes, field, name):
+    """Un 0 o negativo en una prueba se rechaza nombrando la prueba."""
+    response = client.post('/estimar', json=EXAMPLE | changes)
+    assert response.status_code == 422
+    body = response.json()
+    assert body['estado_procesamiento'] == 'error'
+    assert body['error'] == f'El valor de {name} debe ser mayor que 0'
+    assert body['detalles'] == [{'campo': field, 'tipo': 'valor_no_positivo'}]
+    assert 'categoria' not in body
+
+
+def test_valor_fuera_de_rango_advierte(client):
+    """Triglicéridos 600 supera el rango de referencia (10–399 mg/dL)."""
+    response = client.post('/estimar', json=EXAMPLE | {'trigliceridos_mg_dl': 600})
+    assert response.status_code == 200
+    body = response.json()
+    assert body['variables_fuera_de_rango'] == ['trigliceridos_mg_dl']
+    assert body['variables_imputadas'] == []
+    assert body['advertencias'][0] == ADVERTENCIA_DIAGNOSTICO
+    assert ('Triglicéridos = 600 mg/dL está fuera del rango observado en los datos de '
+            'entrenamiento (10–399 mg/dL). Interprete el resultado con mayor cautela.'
+            in body['advertencias'])
+
+
+def test_valor_dentro_de_rango_sin_advertencia(client):
+    body = client.post('/estimar', json=EXAMPLE).json()
+    assert body['variables_fuera_de_rango'] == []
+    assert body['advertencias'] == [ADVERTENCIA_DIAGNOSTICO]
+
+
+def _assert_managua_timestamp(value):
+    """ISO 8601 con desplazamiento -06:00 y cercana al momento de la solicitud."""
+    assert isinstance(value, str)
+    moment = datetime.fromisoformat(value)
+    assert moment.utcoffset() == timedelta(hours=-6)
+    assert value.endswith('-06:00')
+    assert abs(datetime.now(timezone.utc) - moment) < timedelta(minutes=1)
+
+
+def test_respuesta_incluye_fecha_version_y_estado(client, verified_predictor):
+    """RF-07: la estimación incluye fecha, versión del modelo y estado."""
+    response = client.post('/estimar', json=EXAMPLE)
+    assert response.status_code == 200
+    body = response.json()
+    _assert_managua_timestamp(body['fecha_estimacion'])
+    assert body['version_modelo'] == verified_predictor.version
+    assert body['estado_procesamiento'] == 'exitoso'
+
+
+@pytest.mark.parametrize('payload', [
+    {'edad_anios': 40, 'sexo': 'F'}, EXAMPLE | {'sexo': None}, EXAMPLE | {'hdl_mg_dl': 'abc'},
+])
+def test_error_incluye_fecha_y_estado(client, payload):
+    """RF-07: los errores 422 incluyen fecha y estado, sin estimación."""
+    response = client.post('/estimar', json=payload)
+    assert response.status_code == 422
+    body = response.json()
+    _assert_managua_timestamp(body['fecha_estimacion'])
+    assert body['estado_procesamiento'] == 'error'
+    assert 'categoria' not in body and 'version_modelo' not in body
 
 
 @pytest.fixture
